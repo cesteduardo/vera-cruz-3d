@@ -1,10 +1,10 @@
 // Entrada: liga história, interface, cena, som e controles.
 import * as H from './historia.js';import {TEXTOS} from './dados/textos.js';
-import {criaGPU,NIVEIS} from './motor/gpu.js';import * as C1 from './lugares/praia.js';import {criaSom} from './som.js';import {criaInterface,LUZTEXTO} from './interface.js';
+import {criaGPU,NIVEIS} from './motor/gpu.js';import * as C1 from './lugares/praia.js';import {criaSom} from './som.js';import {criaInterface} from './interface.js';import {abertura} from './carta.js';
 const $=i=>document.getElementById(i),{sin,cos,PI,min,max,hypot,abs}=Math,LUGARES={C1};
 const teste=new URLSearchParams(location.search).get('teste')!==null;
 /* ajustes guardados */
-const A={sens:1,letra:22,vol:.7,calmo:matchMedia('(prefers-reduced-motion: reduce)').matches,nivel:'medio',texto:false};try{Object.assign(A,JSON.parse(localStorage.getItem('vera-cruz-3d-ajustes')))}catch{}
+const A={sens:1,letra:24,vol:.7,calmo:matchMedia('(prefers-reduced-motion: reduce)').matches,nivel:'medio',texto:false};try{Object.assign(A,JSON.parse(localStorage.getItem('vera-cruz-3d-ajustes')))}catch{}
 const guarda=()=>{try{localStorage.setItem('vera-cruz-3d-ajustes',JSON.stringify(A))}catch{}};
 const som=criaSom(),cam={pos:[0,1.7,11.6],yaw:.1,pit:-.03,rol:0,fov:.96,passo:0,andando:0},tecla={};let e=null,erroGPU='',cena=null,turno='',T=0,rodando=false,ant=0,vy=0;
 /* ---------- cena ---------- */
@@ -14,12 +14,12 @@ const entra=async()=>{const L=LUGARES[H.S.at];if(!L||A.texto||!e)return false;$(
 const tamanho=()=>{if(!e||!cena)return;const k=min(devicePixelRatio||1,1.5),w=max(320,innerWidth*k|0),h=max(200,innerHeight*k|0);if($('tela').width!==w||$('tela').height!==h||e.dirty){e.dirty=0;e.mede(w,h)}};addEventListener('resize',tamanho);
 /* ---------- ligações entre texto e cena ---------- */
 const comeca=(h,id)=>h.replace(/<\/?p>/g,'').startsWith((TEXTOS[id]||'~').split('{')[0].slice(0,34));
-const paragrafo=h=>{if(!cena||H.S.at!=='C1')return;const D=cena.D;if(comeca(h,'C1-04'))D.vai('vem');
+const paragrafo=h=>{if(!cena||H.S.at!=='C1')return;const D=cena.D;D.el=0;if(comeca(h,'C1-04'))D.vai('vem');
  else if(comeca(h,'C1-12')){D.fila=[[cam.pos[0]-sin(cam.yaw)*.2,1.35,cam.pos[2]-cos(cam.yaw)*.2]];D.alvo=turno==='manhã'?C1.ALVOS.batel:[60,1,330];D.vai('aponta')}
  else if(comeca(h,'C1-15')){D.alvo=C1.ALVOS.mar;D.fila=[];D.vai('aponta')}
  else if(comeca(h,'C1-34')){D.segue=0;D.velho('vem')}else if(comeca(h,'C1-35')||comeca(h,'C1-36'))D.segue=2;
  else if(comeca(h,'dar-02'))D.vai('boca');else if(comeca(h,'dar-04')){D.vai('pescoco');cena.eu.ros=0;cena.rapaz.ros=1}else if(comeca(h,'dar-06'))D.vai('ouvido');
- else if(comeca(h,'gasta-02')){D.alvo=[-6,2.5,-30];D.fila=[];D.vai('aponta')}};
+ else if(comeca(h,'gasta-02')){D.alvo=C1.ALVOS.trilha;D.el=.03;D.fila=[];D.vai('aponta')}};
 const U=criaInterface({paragrafo,gestos:a=>a.gestos(),
  escolha:q=>{if(q==='velho'&&cena)cena.D.velho('vai')},
  depois:()=>{if(U.tresD&&cena&&turnoLuz(H.S.turno)!==turno){if(turno==='manhã'){const p=[...cam.pos],y=cam.yaw;$('veu').classList.add('on');monta();cam.pos=p;cam.yaw=y;cena.rapaz.x=p[0]-sin(y)*2.2;cena.rapaz.z=min(p[2]-cos(y)*2.2,C1.costa(p[0])-1.2);cena.D.vai('perto');setTimeout(()=>$('veu').classList.remove('on'),200)}else{turno=turnoLuz(H.S.turno);C1.ilumina(e,turno);e.corta()}}},
@@ -33,7 +33,7 @@ const saida=i=>{const s=H.L.C1.saidas()[i];return s?[s.nao?{k:'e',v:s.t,nao:s.na
 const P3=new Float64Array(3),lim=(...g)=>g.filter(Boolean);
 const ALV=[
  {nome:()=>H.x('C1-06'),r:.5,alc:7,p:o=>{o[0]=cena.rapaz.x;o[1]=cena.rapaz.y+1.25;o[2]=cena.rapaz.z},gestos:()=>lim(gesto('e','Olhar','C1-06'),dado('1','dar-01','o biscoito'),dado('2','dar-03','o rosário'),dado('3','dar-05','o guizo'))},
- ...[0,1,2].map(i=>({nome:()=>H.x('C1-08'),r:1.6,alc:32,p:o=>{const c=[[10.6,6.6],[12.8,.8],[20.5,4.2]][i];o[0]=c[0];o[1]=.7;o[2]=c[1]},gestos:()=>lim(gesto('e','Olhar','C1-08'),gesto('p','Apontar','C1-18'))})),
+ ...[0,1,2].map(i=>({nome:()=>H.x('C1-08'),r:1.6,alc:32,p:o=>{const c=C1.CAN[i];o[0]=c[0];o[1]=.7;o[2]=c[1]},gestos:()=>lim(gesto('e','Olhar','C1-08'),gesto('p','Apontar','C1-18'))})),
  {nome:()=>'Os homens da praia',r:1.7,alc:40,p:o=>{o[0]=.4;o[1]=1.2;o[2]=-1.5},gestos:()=>lim(gesto('p','Apontar','C1-20'))},
  {nome:()=>H.S.w.ybytyra?'Ybytyra':'O monte',r:420,alc:9e3,p:o=>{o[0]=-560;o[1]=560;o[2]=-2500},gestos:()=>lim(gesto('p','Apontar','C1-22'))},
  {nome:()=>H.S.turno==='manhã'?'O batel':'',r:1.6,alc:14,p:o=>{o[0]=4;o[1]=.7;o[2]=H.S.turno==='manhã'?16.4:9e5},gestos:()=>{const s=H.L.C1.saidas()[2];return s?[{k:'e',v:s.t,f:()=>U.faz(()=>H.sai(s))}]:[]}},
@@ -51,7 +51,7 @@ const anda=dt=>{let f=(tecla.w?1:0)-(tecla.s?1:0),l=(tecla.d?1:0)-(tecla.a?1:0);
  const oc=cena.oc;for(let i=0;i<oc.length;i+=4){const dx=x-oc[i],dz=z-oc[i+1],d=hypot(dx,dz),r=.85;if(d<r&&d>1e-4){x=oc[i]+dx/d*r;z=oc[i+1]+dz/d*r}}
  const m=hypot(x-cam.pos[0],z-cam.pos[2]);cam.pos[0]=x;cam.pos[2]=z;cam.andando+=((n?min(1,v/1.6):0)-cam.andando)*min(1,dt*7);cam.passo+=m/.68*PI;const y=max(C1.alt(x,z),-.32)+1.62+(A.calmo?0:.014*sin(cam.passo*2)*cam.andando);cam.pos[1]+=(y-cam.pos[1])*min(1,dt*11)};
 let med=null,mt=0;const quadro=t=>{if(!rodando)return;const dt=min(.05,ant?(t-ant)/1000:.016),real=t-ant;ant=t;T+=dt;if(med)mede(dt,real);else if($('painel').classList.contains('on')||$('ajustes').classList.contains('on')){}else anda(dt);
- cena.anima(cam,T,dt);e.quadro(cam,T);if(!med&&(mt+=dt)>.1){mt=0;U.mira(mira());som.gente(0,cena.rapaz.x,1.5,cena.rapaz.z);som.gente(1,-6,1.4,2.6);som.gente(2,.4,1,-1.5);som.gente(3,6,1.5,1)}som.passo(cam);requestAnimationFrame(quadro)};
+ cena.anima(cam,T,dt);e.quadro(cam,T);U.rumo(cam.yaw);if(!med&&(mt+=dt)>.1){mt=0;U.mira(mira());som.gente(0,cena.rapaz.x,1.5,cena.rapaz.z);som.gente(1,-6,1.4,2.6);som.gente(2,.4,1,-1.5);som.gente(3,6,1.5,1)}som.passo(cam);requestAnimationFrame(quadro)};
 /* ---------- percurso de medição: 60 s de câmera roteirizada ---------- */
 const ROTA=[[0,0,11.6,.1,-.03],[8,2,8.5,-.7,-.05],[16,6.5,4.5,-1.6,-.12],[24,8,9.5,-2.7,-.05],[32,1,10.8,-3.3,-.02],[40,-6,8,-5.0,-.18],[48,-3,3,-6.1,.05],[56,0,8,-6.2,-.05],[61,0,11.6,-6.18,-.03]];
 const DQ=new Float32Array(16384);let nq=0;const mede=(dt,real)=>{med.t+=dt;if(med.t>1&&nq<DQ.length)DQ[nq++]=real;const t=min(60.9,med.t);let i=0;while(i<ROTA.length-2&&ROTA[i+1][0]<=t)i++;const a=ROTA[i],b=ROTA[i+1],k=(t-a[0])/(b[0]-a[0]),s=k*k*(3-2*k);cam.pos[0]=a[1]+(b[1]-a[1])*s;cam.pos[2]=a[2]+(b[2]-a[2])*s;cam.yaw=a[3]+(b[3]-a[3])*s;cam.pit=a[4]+(b[4]-a[4])*s;cam.pos[1]=C1.alt(cam.pos[0],cam.pos[2])+1.62;$('conta').textContent=`Medindo: ${Math.ceil(61-med.t)} s`;if(med.t>=61)fimMede()};
@@ -71,8 +71,8 @@ $('medir').onclick=()=>{if(!cena||!rodando){$('resultado').textContent='A mediç
 $('copiar').onclick=async()=>{try{await navigator.clipboard.writeText($('resultado').textContent);$('copiar').textContent='Copiado'}catch{getSelection().selectAllChildren($('resultado'))}};
 /* ---------- início ---------- */
 const abre=async m=>{$('abre').hidden=true;$('jogo').hidden=false;if(!teste)som.liga();if(m==='praia')H.naPraia();else if(m==='restelo')H.comeca();else H.troca(m);const tres=!!LUGARES[H.S.at]&&!A.texto&&!!e;if(tres)await entra();U.inicia(tres)};
-const inicia=async()=>{aplica();const g=U.salvo();if(g){$('b-cont').hidden=false;$('b-cont').onclick=()=>abre(g)}$('b-rest').onclick=()=>abre('restelo');$('b-praia').onclick=()=>abre('praia');
+const inicia=async()=>{aplica();$('folha').innerHTML=abertura();const g=U.salvo();if(g){$('b-cont').hidden=false;$('b-cont').onclick=()=>abre(g)}$('b-rest').onclick=()=>abre('restelo');$('b-praia').onclick=()=>abre('praia');
  try{e=await criaGPU(tela,A.nivel,teste);if(e.fallback&&!teste)$('aviso').textContent='O navegador está desenhando sem a placa de vídeo. A praia vai abrir, mas lenta. Ligue a aceleração de hardware nas configurações do Chrome.';e.dv.lost.then(()=>{if(!teste&&U.tresD){e=null;para();U.modo(false);$('conta').textContent='A placa de vídeo parou. O jogo segue em texto.'}})}catch(x){erroGPU=x.message;$('aviso').textContent='Sem WebGPU neste navegador: o jogo abre em modo texto, completo.'}
  $('b-praia').disabled=$('b-rest').disabled=false;document.body.dataset.pronto=1};
-if(teste)window.jogo={H,U,cam,A,get cena(){return cena},get e(){return e},passa:(s,dt=1/30)=>{for(let t=0;t<s;t+=dt){T+=dt;cena.anima(cam,T,dt)}},pinta:async(n,dt=0)=>{for(let i=0;i<n;i++){if(dt){T+=dt;cena.anima(cam,T,dt)}e.quadro(cam,T);await e.pronto()}await e.le();U.mira(mira())},C1};
+if(teste)window.jogo={H,U,cam,A,get cena(){return cena},get e(){return e},passa:(s,dt=1/30)=>{for(let t=0;t<s;t+=dt){T+=dt;cena.anima(cam,T,dt)}},pinta:async(n,dt=0)=>{for(let i=0;i<n;i++){if(dt){T+=dt;cena.anima(cam,T,dt)}e.quadro(cam,T);await e.pronto()}await e.le();U.mira(mira());U.rumo(cam.yaw)},C1};
 inicia();

@@ -21,8 +21,10 @@ export const esculpe=(vol,passo,corta)=>{
  for(let z=0;z<nz-1;z++)for(let y=0;y<ny-1;y++)for(let x=0;x<nx-1;x++){const q=(z*ny+y)*nx+x;let s=0;for(let c=0;c<8;c++)if(D[q+(c&1)+(c&2?sy:0)+(c&4?sz:0)]<0)s++;if(!s||s===8)continue;
   let cx=0,cy=0,cz=0,m=0;for(let e=0;e<12;e++){const c0=ARE[e*2],c1=ARE[e*2+1],d0=D[q+(c0&1)+(c0&2?sy:0)+(c0&4?sz:0)],d1=D[q+(c1&1)+(c1&2?sy:0)+(c1&4?sz:0)];if(d0<0===d1<0)continue;const t=d0/(d0-d1);
    cx+=(c0&1)+((c1&1)-(c0&1))*t;cy+=(c0>>1&1)+((c1>>1&1)-(c0>>1&1))*t;cz+=(c0>>2&1)+((c1>>2&1)-(c0>>2&1))*t;m++}
-  const X=lo[0]+(x+cx/m)*passo,Y=lo[1]+(y+cy/m)*passo,Z=lo[2]+(z+cz/m)*passo,h=passo*.9;idx[q]=p.length/3;p.push(X,Y,Z);
-  let ax=amo(X+h,Y,Z)-amo(X-h,Y,Z),ay=amo(X,Y+h,Z)-amo(X,Y-h,Z),az=amo(X,Y,Z+h)-amo(X,Y,Z-h);const l=Math.hypot(ax,ay,az)||1;n.push(ax/l,ay/l,az/l);
+  let X=lo[0]+(x+cx/m)*passo,Y=lo[1]+(y+cy/m)*passo,Z=lo[2]+(z+cz/m)*passo,ax=0,ay=0,az=0;const h=passo*.9;idx[q]=p.length/3;
+  /* leva o vértice à superfície: tira a escada da grade */
+  for(let k=0;k<4;k++){ax=amo(X+h,Y,Z)-amo(X-h,Y,Z);ay=amo(X,Y+h,Z)-amo(X,Y-h,Z);az=amo(X,Y,Z+h)-amo(X,Y,Z-h);const l=Math.hypot(ax,ay,az)||1,d=k<3?Math.max(-passo*.4,Math.min(passo*.4,amo(X,Y,Z)*2*h/l)):0;ax/=l;ay/=l;az/=l;X-=ax*d;Y-=ay*d;Z-=az*d}
+  p.push(X,Y,Z);n.push(ax,ay,az);
   let bm=9,mm=0;for(let c=0;c<8;c++){const r=q+(c&1)+(c&2?sy:0)+(c&4?sz:0);if(melhor[r]<bm){bm=melhor[r];mm=M[r]}}mat.push(mm)}
  for(let z=1;z<nz-1;z++)for(let y=1;y<ny-1;y++)for(let x=1;x<nx-1;x++){const q=(z*ny+y)*nx+x,d=D[q]<0;
   if(d!==D[q+1]<0)quad(I,idx[q],idx[q-sy],idx[q-sy-sz],idx[q-sz],d);if(d!==D[q+sy]<0)quad(I,idx[q],idx[q-sz],idx[q-sz-1],idx[q-1],d);if(d!==D[q+sz]<0)quad(I,idx[q],idx[q-1],idx[q-1-sy],idx[q-sy],d)}

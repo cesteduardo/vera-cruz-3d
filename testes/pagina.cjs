@@ -1,23 +1,26 @@
 // Capturas do jogo montado (index.html?teste). uso: node testes/pagina.cjs saida "id,id" [w] [h]
 const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path');const raiz=path.join(__dirname,'..'),D=process.argv[2],W=+(process.argv[4]||1280),A=+(process.argv[5]||720);
-const seg=`for(let i=0;i<9&&jogo.U.lendo;i++)jogo.U.avanca();`,rapaz=`jogo.passa(8.2);{const a=Math.atan2(-(jogo.cena.rapaz.x-jogo.cam.pos[0]),-(jogo.cena.rapaz.z-jogo.cam.pos[2]));jogo.cam.yaw=a+.10;jogo.cam.pit=-.30}`;
+const seg=`for(let i=0;i<9&&jogo.U.lendo;i++)jogo.U.avanca();`,espera=c=>`{let k=0;while(!(${c})&&k++<900)jogo.passa(.05)}`,para=(f,g,p)=>`{const v=jogo.cena.${f};jogo.cam.yaw=Math.atan2(-(v.x-jogo.cam.pos[0]),-(v.z-jogo.cam.pos[2]))+(${g});jogo.cam.pit=${p}}`,DI='jogo.cena.D';
 const verbo=(t,n)=>`document.querySelector('[data-n="${t}"]').click();`+(n!==undefined?`document.querySelectorAll('.lista .op')[${n}].click();`:'');
 const ate=`{let k=0;while(jogo.H.S.q!=='velho'&&k++<12){while(jogo.U.lendo&&jogo.H.S.q!=='velho')jogo.U.avanca();if(jogo.H.S.q==='velho')break;document.querySelector('[data-n="u"]').click()}while(jogo.U.lendo)jogo.U.avanca()}`;
 const velho=ate+`jogo.passa(1);document.querySelectorAll('.escolha .op')[0].click();`+seg;
 const indo=seg+verbo('o',0)+seg+verbo('u')+`while(jogo.U.lendo&&!document.getElementById('texto').textContent.includes('Ele para'))jogo.U.avanca();`;
+const pos=(x,z,g,p)=>`jogo.cam.pos=[${x},jogo.C1.alt(${x},${z})+1.62,${z}];jogo.cam.yaw=${g};jogo.cam.pit=${p};`;
 const CAS={
- abre:null,chegada:'jogo.passa(1)',rapaz:`jogo.U.avanca();jogo.U.avanca();${rapaz}`,
- velho:indo+`jogo.passa(9.4);{const v=jogo.cena.velho;jogo.cam.yaw=Math.atan2(-(v.x-jogo.cam.pos[0]),-(v.z-jogo.cam.pos[2]))+.06;jogo.cam.pit=-.24}`,
- aponta:indo+`jogo.passa(15.2);{const v=jogo.cena.velho;jogo.cam.yaw=Math.atan2(-(v.x-jogo.cam.pos[0]),-(v.z-jogo.cam.pos[2]))+.18;jogo.cam.pit=.02}`,
- escolha:ate+`jogo.passa(16);{const v=jogo.cena.velho;jogo.cam.yaw=Math.atan2(-(v.x-jogo.cam.pos[0]),-(v.z-jogo.cam.pos[2]))+.1;jogo.cam.pit=-.05}`,
- mar:seg+`jogo.passa(9);jogo.cam.pos=[-3,jogo.C1.alt(-3,10.5)+1.62,10.5];jogo.cam.yaw=3.35;jogo.cam.pit=-.06`,
+ abre:null,chegada:'jogo.passa(1)',rapaz:`jogo.U.avanca();jogo.U.avanca();jogo.cam.pit=-.26;`+espera(DI+`.fase==='toca'&&${DI}.t>2.45`),
+ batel:pos(0,11,.1,-.12)+seg+verbo('o',0)+seg+`jogo.cena.D.alvo=jogo.C1.ALVOS.batel;jogo.cena.D.fila=[];jogo.cena.D.vai('aponta');`+espera(DI+'.t>1.9'),
+ velho:pos(0,11,.1,-.1)+indo+espera(DI+`.vel==='conta'&&${DI}.tv>2.2`)+para('velho','.06','-.24')+`jogo.passa(.3)`,
+ aponta:pos(0,11,.18,.02)+indo+espera(DI+`.vel==='monte'&&${DI}.tv>2.4`),
+ escolha:pos(0,11,.1,-.05)+ate+`jogo.passa(16);`+para('velho','.1','-.05'),
+ mar:seg+`jogo.passa(18);`+pos(-3,10.5,3.35,-.06)+`jogo.passa(3)`,
  eu:seg+`jogo.passa(1);jogo.cam.pit=-1.12`,
- canoas:seg+`jogo.passa(9);jogo.cam.pos=[4.5,jogo.C1.alt(4.5,8.6)+1.62,8.6];jogo.cam.yaw=-1.25;jogo.cam.pit=-.08`,
- tarde:velho+verbo('t')+`jogo.passa(2);jogo.cam.pos=[0,jogo.C1.alt(0,11)+1.62,11];jogo.cam.yaw=.12;jogo.cam.pit=-.06`,
- tardemar:velho+verbo('t')+seg+`jogo.passa(2);jogo.cam.pos=[2,jogo.C1.alt(2,9.5)+1.62,9.5];jogo.cam.yaw=2.2;jogo.cam.pit=-.16`,
- ocaso:velho+verbo('t')+seg+verbo('t')+`jogo.passa(2);jogo.cam.yaw=.12;jogo.cam.pit=.0`};
+ canoas:seg+`jogo.passa(18);`+pos(2.6,8.4,-1.22,-.10)+`jogo.passa(3)`,
+ tarde:velho+verbo('t')+`jogo.passa(2);`+pos(0,11,.12,-.06)+`jogo.passa(3)`,
+ tardemar:velho+verbo('t')+seg+`jogo.passa(2);`+pos(2,9.5,2.2,-.16)+`jogo.passa(3)`,
+ ocaso:velho+verbo('t')+seg+pos(0,10.6,.12,-.03)+verbo('t')+espera(DI+`.fase==='aponta'&&${DI}.t>1.9`)};
+/* sem lista própria, abre a página uma vez por caso */
 (async()=>{const s=http.createServer((q,r)=>{r.setHeader('content-type','text/html; charset=utf-8');r.end(fs.readFileSync(path.join(raiz,'index.html')))}).listen(0);const b=await chromium.launch({args:['--enable-unsafe-webgpu','--use-webgpu-adapter=swiftshader','--enable-features=Vulkan','--disable-gpu-watchdog']});
  for(const id of process.argv[3].split(',')){const p=await b.newPage({viewport:{width:W,height:A},reducedMotion:'reduce'});p.setDefaultTimeout(600000);p.on('pageerror',e=>console.log(id,'ERRO',e.message.slice(0,300),(e.stack||'').slice(0,300)));p.on('console',m=>m.type()==='error'&&console.log(id,m.text().slice(0,300)));
-  await p.goto(`http://localhost:${s.address().port}/?teste`);await p.waitForFunction('document.body.dataset.pronto');if(CAS[id]!==null&&id in CAS){await p.click('#b-praia');await p.waitForFunction(()=>document.getElementById('texto').textContent.length>10);await p.waitForTimeout(250);try{await p.evaluate(CAS[id])}catch(e){console.log(id,'FALHA',e.message.slice(0,300))}await p.evaluate(()=>jogo.passa(.034));await p.waitForTimeout(200);if(process.env.LIMPA)await p.evaluate(()=>document.querySelectorAll('header,main,#mira,#ponto').forEach(e=>e.style.visibility='hidden'));await p.evaluate(n=>jogo.pinta(n),+(process.env.N||7));const er=await p.evaluate(()=>jogo.e.erros);if(er.length)console.log(id,er[0])}
+  await p.goto(`http://localhost:${s.address().port}/?teste`);await p.waitForFunction('document.body.dataset.pronto');if(CAS[id]!==null&&id in CAS){await p.click('#b-praia');await p.waitForFunction(()=>document.getElementById('texto').textContent.length>10);await p.waitForTimeout(250);try{await p.evaluate(CAS[id])}catch(e){console.log(id,'FALHA',e.message.slice(0,300))}await p.evaluate(()=>jogo.passa(.034));await p.waitForTimeout(200);if(process.env.VISTA)await p.evaluate(v=>{const[x,z,y,q]=v.split(',').map(Number);jogo.cam.pos[0]=x;jogo.cam.pos[2]=z;jogo.cam.yaw=y;jogo.cam.pit=q},process.env.VISTA);if(process.env.ZOOM)await p.evaluate(z=>{jogo.cam.fov=z},+process.env.ZOOM);if(process.env.LIMPA)await p.evaluate(()=>document.querySelectorAll('header,main,#mira,#ponto,#agulha').forEach(e=>e.style.visibility='hidden'));await p.evaluate(n=>jogo.pinta(n),+(process.env.N||7));const er=await p.evaluate(()=>jogo.e.erros);if(er.length)console.log(id,er[0])}
   await p.screenshot({path:`${D}/${id}.png`});await p.close()}
  await b.close();s.close()})()

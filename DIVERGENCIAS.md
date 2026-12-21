@@ -30,3 +30,23 @@ O plano descreve algumas ações sem dar a frase ("Pegar a trouxa", "Atravessar 
 ## Dia 2
 
 A aba do Dia 2 existe no plano, mas está fora do escopo deste trabalho e não foi usada.
+
+## Escolhas do Eduardo durante a etapa 2
+
+Pedidos feitos depois do prompt de construção. Onde divergem dele ou das fontes históricas, valem estes.
+
+| Assunto | O que diziam o prompt e as fontes | O que ficou |
+| --- | --- | --- |
+| Letra | O prompt pedia Alegreya em subconjunto, única exceção à regra de tudo procedural | Letras de cerca de 1500: Cardo no texto (sobre os tipos de Griffo para Aldo Manúcio, 1495) e Grenze Gotisch nos títulos, em lugar da gótica impressa em Lisboa |
+| Menus e mapas | O prompt pede caderno e mapa com o comportamento do protótipo e não fixa estilo. O comportamento foi mantido | Abertura, caderno, mapa e ajustes seguem a carta portulana: moldura graduada, rosa dos ventos, linhas de rumo, títulos em fita, régua de léguas. Na praia há uma agulha de marear que gira com o olhar |
+| Roupa dos tupiniquins | Caminha os descreve nus, com pintura quartejada de vermelho e preto, osso no lábio, penas na cabeça e ramais de continhas brancas; o prompt proíbe adornos além dos descritos | Mantidos os adornos descritos e acrescentados saiote de penas ou pano de algodão, braçadeiras e colares de sementes. O saiote e o pano não estão na carta: são escolha de direção, não documento |
+| Roupa dos portugueses | O prompt não detalha | Por ofício: gibão, camisa, capa curta e barrete no mestre; peitoral, capelo, chuço e espada nos homens de armas; camisa gasta, faixa e carapuça nos remadores |
+| Mata | O prompt fala só em mata | Mata Atlântica do sul da Bahia: restinga, dossel desigual, emergentes, juçaras, embaúbas, cipós e bromélias. Sem coqueiro, trazido depois de 1500 |
+
+O que o mapa mostra e não está no texto do jogo:
+
+- A carta do Atlântico usa contorno simplificado, desenhado para o jogo. Não copia nenhuma carta existente.
+- Os cabos e rios da África levam o nome de hoje, e só entram os que os portugueses já conheciam em 1500. A costa nova não tem nome nenhum, de propósito.
+- O marco entre Castela e Portugal está a 370 léguas a oeste de Cabo Verde, como no Tratado de Tordesilhas (1494), em posição aproximada.
+- A escala conta 17,5 léguas por grau, medida corrente na época.
+- No mapa da praia, aldeia, roça, rio e mata só aparecem depois que o jogador passa por eles. As distâncias ali são esquemáticas.

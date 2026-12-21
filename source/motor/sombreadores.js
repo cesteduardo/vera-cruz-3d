@@ -16,6 +16,7 @@ fn nivel(x:f32)->f32{let t=g.cam.w;return .05+.05*sin(t*.55+x*.06)+.016*sin(t*.9
 fn onda(x:f32,z:f32)->vec2f{let t=g.cam.w;let q=z-costa(x);let ph=q*.62+t*1.05+sin(x*.07+t*.1)*1.5+sin(x*.19+1.)*.55;let c=.5+.5*sin(ph);let k=c*c*c;
  let e=smoothstep(.5,5.,q)*mix(.27,.06,smoothstep(7.,30.,q));let y=nivel(x)*exp(-max(q,0.)/7.)+k*e;
  let fr=smoothstep(.72,1.,.5+.5*sin(ph+.5))*smoothstep(1.,4.,q)*(1.-smoothstep(8.,15.,q));return vec2f(y,fr);}
+fn qd(x:f32)->f32{return x*x;}
 fn hash(p:vec2f)->f32{return fract(sin(dot(p,vec2f(127.1,311.7)))*43758.5453);}
 fn ceuBase(d:vec3f)->vec3f{let h=max(d.y,0.);var c=mix(g.cHor.rgb,g.cZen.rgb,1.-exp(-h*g.cHor.w));let s=max(dot(d,g.sol.xyz),0.);
  c+=g.cSol.rgb*(pow(s,5.)*g.ext.x+pow(s,48.)*g.ext.y);return c;}
@@ -38,15 +39,15 @@ struct V{@builtin(position) c:vec4f,@location(0) p:vec3f}
  let hx=alt(p.x+e,p.z)-alt(p.x-e,p.z);let hz=alt(p.x,p.z+e)-alt(p.x,p.z-e);var n=normalize(vec3f(-hx,2.*e,-hz));
  let a=textureSample(ruido,amL,p.xz*.031);let b=textureSample(ruido,amL,p.xz*.17+.37);let c=textureSample(ruido,amL,p.xz*.9);
  let lv=nivel(p.x);let sec=p.y-.045;let mol=1.-smoothstep(.05,.19,sec+(a.r-.5)*.09);let per=exp(-dist*.05);
- let rip=(a.ba-.5)*.30*(1.-mol)+(b.ba-.5)*.62*(1.-mol)+(c.ba-.5)*.50*per*(1.-mol*.85);n=normalize(n+vec3f(rip.x,0.,rip.y));
+ let rip=(a.ba-.5)*.30*(1.-mol)+(b.ba-.5)*.62*(1.-mol)+(c.ba-.5)*.50*per*(1.-mol*.85);let sl=mix(.22,1.,smoothstep(.08,.62,g.sol.y));n=normalize(n+vec3f(rip.x,0.,rip.y)*sl);
  /* pegadas: relevo gravado na areia, apagado aos poucos pela língua de água */
  let uv=(p.xz+20.)/40.;var pg=0.;let h=textureSample(pegadas,amL,uv).r;let cau=textureSample(ruido,amL,p.xz*.22+g.cam.w*vec2f(.012,.009)).g*textureSample(ruido,amL,p.xz*.27-g.cam.w*vec2f(.011,-.013)).g;if(all(uv>vec2f(.001))&&all(uv<vec2f(.999))){let t=1./2048.;let gx=textureSampleLevel(pegadas,amL,uv+vec2f(t,0.),1.1).r-textureSampleLevel(pegadas,amL,uv-vec2f(t,0.),1.1).r;let gz=textureSampleLevel(pegadas,amL,uv+vec2f(0.,t),1.1).r-textureSampleLevel(pegadas,amL,uv-vec2f(0.,t),1.1).r;
-  let ap=smoothstep(.06,.2,p.y+(a.r-.5)*.06-g.par.w);pg=h*ap;n=normalize(n+vec3f(gx,0.,gz)*2.6*ap*exp(-dist*.035));}
+  let ap=smoothstep(.06,.2,p.y+(a.r-.5)*.06-g.par.w);pg=h*ap;n=normalize(n+vec3f(gx,0.,gz)*2.4*sl*ap*exp(-dist*.035));}
  let lav=textureSample(ruido,amL,p.xz*.011+.2);var alb=mix(vec3f(.70,.655,.575),vec3f(.90,.87,.80),smoothstep(.22,.78,a.r*.45+b.r*.25+lav.r*.35));alb*=.90+.15*c.r;
  alb=mix(alb,vec3f(.40,.375,.33),mol*.62);alb*=1.-pg*.26;
- let li=smoothstep(.62,.70,b.g)*smoothstep(12.,34.,costa(p.x)-p.z)*.5;alb=mix(alb,vec3f(.52,.46,.36),li*c.g);
+ let trx=p.x+9.5-(p.z+30.)*.16-.35*sin(p.z*.42);let tri=exp(-qd(trx/(.72+.35*b.r)))*(1.-smoothstep(-9.,-1.,p.z));let li=smoothstep(.62,.70,b.g)*smoothstep(12.,34.,costa(p.x)-p.z)*.5*(1.-tri);alb=mix(alb,vec3f(.40,.32,.22),tri*.82);alb=mix(alb,vec3f(.52,.46,.36),li*c.g);
  /* linha da última maré: sargaço seco e cacos de concha, em pinceladas soltas */
- let sm=costa(p.x)-p.z-4.7+(a.r-.5)*2.6;let sar=exp(-sm*sm*7.)*smoothstep(.55,.68,b.g*.55+c.g*.5)+exp(-pow(sm+1.5,2.)*3.)*smoothstep(.70,.78,b.r*.4+c.g*.62)*.6;alb=mix(alb,vec3f(.26,.19,.12),clamp(sar,0.,1.)*.72);
+ let sm=costa(p.x)-p.z-4.7+(a.r-.5)*2.6;let sar=exp(-sm*sm*7.)*smoothstep(.55,.68,b.g*.55+c.g*.5)+exp(-qd(sm+1.5)*3.)*smoothstep(.70,.78,b.r*.4+c.g*.62)*.6;alb=mix(alb,vec3f(.26,.19,.12),clamp(sar,0.,1.)*.72);
  let con=smoothstep(.86,.90,c.g)*smoothstep(.45,.75,b.r)*per;alb=mix(alb,vec3f(.95,.86,.80),con*.6);n=normalize(n+vec3f(con*.3,0.,con*.2));
  /* sombra de contato das figuras e dos cascos */
  var ao=1.;let N=u32(oc[0].x);for(var k=1u;k<=N;k++){let q=oc[k];let d=p.xz-q.xy;ao*=1.-q.w*exp(-dot(d,d)/(q.z*q.z));}
@@ -67,7 +68,7 @@ struct V{@builtin(position) c:vec4f,@location(0) p:vec3f}
  let a=textureSample(ruido,amL,p.xz*.045+t*vec2f(.004,-.012));let b=textureSample(ruido,amL,p.xz*.16+t*vec2f(-.014,-.020));let c=textureSample(ruido,amL,p.xz*.55+t*vec2f(.03,-.045));
  let fz=1./(1.+dist*.012);var n=normalize(vec3f(-hx/(2.*e)*fz,1.,-hz/(2.*e)*fz)+vec3f(a.b-.5,0.,a.a-.5)*.20+vec3f(b.b-.5,0.,b.a-.5)*.30*fz+vec3f(c.b-.5,0.,c.a-.5)*.34*fz*fz);
  if(dot(n,v)<.02){n=normalize(n+v*(.03-dot(n,v)));}
- let fun=w.x-alt(p.x,p.z);let lon=smoothstep(26.,170.,p.z-12.);let prof=max(fun,0.)+lon*7.;
+ let fun0=w.x-alt(p.x,p.z);let fun=fun0+(b.r-.5)*.045*exp(-abs(fun0)*26.)+(c.r-.5)*.016*exp(-abs(fun0)*30.);let lon=smoothstep(26.,170.,p.z-12.);let prof=max(fun,0.)+lon*7.;
  let T=exp(-prof*.95/max(v.y,.25)*.55);let F=.02+.98*pow(1.-max(dot(n,v),0.),5.);
  var r=reflect(-v,n);r.y=abs(r.y)+.02;let rf=ceu(normalize(r));
  let sr=sombra(p,vec3f(0.,1.,0.),hash(i.c.xy));
@@ -75,10 +76,10 @@ struct V{@builtin(position) c:vec4f,@location(0) p:vec3f}
  var o=cor*(1.-T)*(1.-F)+rf*F;var al=1.-T*(1.-F);
  let hv=normalize(v+g.sol.xyz);let br=pow(max(dot(n,hv),0.),260.)*9.+pow(max(dot(n,hv),0.),40.)*.16;o+=g.cSol.rgb*br*sr*smoothstep(.02,.2,fun);
  /* espuma: renda atrás da crista e franja na beira */
- let rn=b.g*.55+c.g*.45;let bei=1.-smoothstep(.0,.055+.05*a.r,fun);let q=p.z-costa(p.x);let rst=smoothstep(9.,1.5,q)*smoothstep(.0,.05,fun)*smoothstep(.80,.93,1.-abs(b.r*2.-1.)*1.05+.10*c.r)*.7;
+ let rn=b.g*.55+c.g*.45;let bei=1.-smoothstep(.004,.020+.040*a.r*b.r,fun);let q=p.z-costa(p.x);let rst=(1.-smoothstep(1.5,9.,q))*smoothstep(.0,.05,fun)*smoothstep(.80,.93,1.-abs(b.r*2.-1.)*1.05+.10*c.r)*.7;
  var es=clamp(w.y*smoothstep(.46,.72,rn+w.y*.26)+bei*smoothstep(.28,.55,rn+.16)*.95+rst*.62,0.,1.);es*=smoothstep(-.012,.004,fun);es*=1.-smoothstep(20.,42.,q);
  let ce=luz(vec3f(.93,.95,.94),normalize(n+vec3f(0.,.8,0.)),sr,.3);o=mix(o,ce,es*.92);al=mix(al,1.,es*.92);
- al*=smoothstep(-.014,.012,fun);o*=smoothstep(-.014,.012,fun);
+ let fio=smoothstep(-.016,.020,fun);al*=fio;o*=fio;
  let m=1.-exp(-max(dist-g.nev.z,0.)*g.nev.x*.62);let u=-v;let hz2=ceuBase(normalize(vec3f(u.x,.02,u.z)));o=mix(o,hz2*al,clamp(m,0.,1.));
  return vec4f(o,al);}
 `;
@@ -93,67 +94,107 @@ struct V{@builtin(position) c:vec4f,@location(0) p:vec3f,@location(1) n:vec3f,@l
  let am=smoothstep(.02,.5,p.y-alt(p.x,p.z));if(i.m.y<=.0){col*=mix(.62,1.,am);}
  let mo=1.-smoothstep(.0,.35,p.y+.05);if(i.m.z>.5){col=mix(col,col*.55,mo);}
  col+=g.cSol.rgb*pow(1.-max(dot(n,v),0.),4.)*.05*s;
- if(i.m.y>0.){let u=-v;let h=ceuBase(normalize(vec3f(u.x,.03+u.y*.4,u.z)));let l=dot(normalize(i.n),g.sol.xyz)*.5+.5;return vec4f(mix(i.k*mix(g.cSom.rgb*1.1,g.cSol.rgb*.55,l),h,i.m.y),1.);}
+ if(i.m.y>0.){let u=-v;let h=ceuBase(normalize(vec3f(u.x,.03+u.y*.4,u.z)));let l=dot(normalize(i.n),g.sol.xyz)*.5+.5;let bx=select(i.m.y,mix(i.m.y,1.,.62*(1.-smoothstep(0.,330.,p.y))),i.m.y>.45);let q2=textureSampleLevel(ruido,amL,p.xy*vec2f(.10,.12)+p.zz*.31,0.);let q3=textureSampleLevel(ruido,amL,vec2f(p.x*.055,p.y*.004+p.z*.13),0.);let de=select(0.,1.,i.m.y<.30);let kk=i.k*mix(1.,.45+1.9*smoothstep(.40,.72,q2.g)+3.2*smoothstep(.66,.74,q3.g)*smoothstep(7.5,2.,p.y-3.),de);return vec4f(mix(kk*mix(g.cSom.rgb*1.1,g.cSol.rgb*.55,l),h,bx),1.);}
  return vec4f(neblina(col,p),1.);}
 `;
 export const FOLHA=/*wgsl*/`
 const D:u32=40u;
-struct V{@builtin(position) c:vec4f,@location(0) p:vec3f,@location(1) n:vec3f,@location(2) uv:vec2f,@location(3) k:vec4f}
-fn pinc(vi:u32,ii:u32,a:vec4f,b:vec4f,olho:vec3f,sm:bool)->V{var o:V;let k=vi/6u;let c=vi%6u;let s=f32(ii)*1.618+b.w*7.;let fk=f32(k);
- let y=1.-(fk+.5)/f32(D)*1.45;let r=sqrt(max(1.-y*y,0.));let f=fk*2.39996+s;let d=vec3f(cos(f)*r,y,sin(f)*r);
+struct V{@builtin(position) c:vec4f,@location(0) p:vec3f,@location(1) n:vec3f,@location(2) uv:vec2f,@location(3) k:vec4f,@location(4) @interpolate(flat) e:f32}
+fn pinc(vi:u32,ii:u32,a:vec4f,b:vec4f,olho:vec3f,sm:bool)->V{var o:V;let k=vi/6u;let c=vi%6u;let esp=floor(abs(b.w)*.1);let s=f32(ii)*1.618+b.w*7.;let fk=f32(k);o.e=esp;
+ let q=vec2f(f32((0x1Au>>c)&1u),f32((0x34u>>c)&1u))*2.-1.;let ve=g.cam.w*1.1+a.x*.21+a.z*.13;
+ if(esp>1.5&&esp<3.5){/* palma de juçara ou folha de bromélia: raque em arco, meia lâmina de cada lado */
+  let br=esp>2.5;let fr=floor(fk/6.);let sg=floor(fk/2.)-fr*3.;let la=select(1.,-1.,k%2u==0u);let hh=fract(sin(fr*12.9898+s*4.1414)*43758.5453);let az=fr*.8976+s+(hh-.5)*.6;let di=vec3f(cos(az),0.,sin(az));
+  let t=(sg+q.y*.5+.5)/3.;let el=select(select(.95,.25,hh<.5),1.1,br)*(.8+.4*hh);let ca=select(1.15+.35*hh,.95,br);let bl=sin(ve+hh*4.)*.05+.5*sin(ve*2.3+fr)*.04;
+  let P=a.xyz+a.w*(di*(t*(1.-.16*t))+vec3f(bl*t,el*t-ca*t*t,bl*.6*t));let u=q.x*.5+.5;let T=normalize(di+vec3f(0.,el-2.*ca*t,0.));let pe=vec3f(-di.z,0.,di.x)*la;
+  let w=a.w*select(.27*sin(min(1.,t*.80+.17)*3.1),.10*(1.05-t),br);o.p=P+(pe*.72+vec3f(0.,select(-.62,.35,br),0.)+T*.28)*w*u;o.uv=vec2f(u,sg+q.y*.5+.5);o.n=normalize(vec3f(0.,.8,0.)+pe*.35+di*.4);o.k=vec4f(hh,abs(b.w),t*1.4-.3,hh);return o;}
+ let em=esp>.5&&esp<1.5;let y=1.-(fk+.5)/select(f32(D),18.,em)*1.45;let r=sqrt(max(1.-y*y,0.));let f=fk*2.39996+s;let d=vec3f(cos(f)*r,y,sin(f)*r);
  let h=fract(sin(fk*12.9898+s*4.1414)*43758.5453);let h2=fract(h*57.31+s);
- let tr=select(1.,.28,b.w<0.);var ce=a.xyz+d*vec3f(1.,.82*tr,1.)*a.w*(.72+.34*h);
- let ve=g.cam.w*1.1+a.x*.21+a.z*.13;let bal=(sin(ve)+.5*sin(ve*2.3+h*6.))*.035*a.w*(1.2+y);ce.x+=bal;ce.z+=bal*.6;
- let cv=normalize(olho-ce);let nn=normalize(mix(d,cv,.55));let up=normalize(d*.9+vec3f(h-.5,h2*.8-.55,h2-.5));var x=cross(up,nn);x/=max(length(x),.01);let w=cross(nn,x);
- let q=vec2f(f32((0x1Au>>c)&1u),f32((0x34u>>c)&1u))*2.-1.;let t=a.w*(.36+.26*h2);
- o.p=ce+(x*q.x*.62+w*q.y)*t;o.uv=q;let ar=normalize(a.xyz-b.xyz+vec3f(0.,.01,0.));o.n=normalize(d*.75+ar*.9+vec3f(0.,.25,0.));o.k=vec4f(h,abs(b.w),y,h2);return o;}
+ let tr=select(.80,.34,b.w<0.);var ce=a.xyz+d*vec3f(1.,.82*tr,1.)*a.w*(.72+.34*h);
+ let bal=(sin(ve)+.5*sin(ve*2.3+h*6.))*.035*a.w*(1.2+y);ce.x+=bal;ce.z+=bal*.6;
+ let cv=normalize(olho-ce);let nn=normalize(mix(d,cv,select(.55,.30,em)));let up=normalize(d*.9+vec3f(h-.5,h2*.8-.55,h2-.5));var x=cross(up,nn);x/=max(length(x),.01);let w=cross(nn,x);
+ var t=a.w*(.25+.22*h2);if(em){t=select(0.,a.w*(.42+.16*h2),k<18u);}
+ o.p=ce+(x*q.x*select(.62,1.,em)+w*q.y)*t;o.uv=q;let ar=normalize(a.xyz-b.xyz+vec3f(0.,.01,0.));o.n=normalize(d*.75+ar*.9+vec3f(0.,.25,0.));o.k=vec4f(h,abs(b.w),y,h2);return o;}
 @vertex fn vs(@builtin(vertex_index) vi:u32,@builtin(instance_index) ii:u32,@location(0) a:vec4f,@location(1) b:vec4f)->V{var o=pinc(vi,ii,a,b,g.cam.xyz,false);o.c=g.vp*vec4f(o.p,1.);return o;}
 @vertex fn vsS(@builtin(vertex_index) vi:u32,@builtin(instance_index) ii:u32,@location(0) a:vec4f,@location(1) b:vec4f)->V{var o=pinc(vi,ii,a,b,a.xyz+g.sol.xyz*50.,true);o.c=g.sh*vec4f(o.p,1.);return o;}
-fn fora(uv:vec2f,h:f32)->bool{let r=length(uv*vec2f(1.+.35*uv.y,1.));let z=textureSampleLevel(ruido,amL,uv*.055+h*vec2f(3.1,7.7),0.).g;return r+z*.55>1.08;}
-@fragment fn fsS(i:V){if(fora(i.uv,i.k.x)){discard;}}
-@fragment fn fs(i:V)->@location(0) vec4f{if(fora(i.uv,i.k.x)){discard;}let p=i.p;let v=normalize(g.cam.xyz-p);let n=normalize(i.n);
- let tom=i.k.y-floor(i.k.y);let bas=mix(vec3f(.075,.150,.085),vec3f(.175,.235,.085),clamp(tom*.75+i.k.w*.35,0.,1.));
- var alb=bas*(.62+.75*i.k.x)*(.72+.34*i.k.z);let s=sombra(p,n,hash(i.c.xy+fract(g.jit.z)*61.));
- var col=luz(alb,n,s,.30)*mix(.55,1.1,smoothstep(-.4,.9,i.k.z));
- let tr=pow(max(dot(-v,g.sol.xyz),0.),3.);col+=g.cSol.rgb*vec3f(.30,.36,.10)*alb*5.*tr*s*(.4+.6*i.k.x);
+fn fora(uv:vec2f,h:f32,e:f32)->bool{
+ if(e>2.5&&e<3.5){return false;}
+ if(e>1.5&&e<2.5){return uv.x>.07&&abs(fract(uv.y*3.3-uv.x*.35)-.5)*2.>.98-.62*uv.x;}
+ if(e>.5&&e<1.5){let r=length(uv);return r>.36+.62*sqrt(abs(cos(atan2(uv.x,uv.y)*4.5+h)));}
+ let r=length(uv*vec2f(1.+.35*uv.y,1.));let z=textureSampleLevel(ruido,amL,uv*vec2f(.13,.085)+h*vec2f(3.1,7.7),0.).g;return r+z*.72>1.12;}
+@fragment fn fsS(i:V){if(fora(i.uv,i.k.x,i.e)){discard;}}
+@fragment fn fs(i:V)->@location(0) vec4f{if(fora(i.uv,i.k.x,i.e)){discard;}let p=i.p;let v=normalize(g.cam.xyz-p);let n=normalize(i.n);
+ let tom=i.k.y-floor(i.k.y);let gr=fract(tom*7.3);var bas=mix(vec3f(.034,.088,.046),vec3f(.150,.200,.052),clamp(tom*.85+i.k.w*.25,0.,1.));bas=mix(bas,vec3f(.055,.125,.095),step(.72,gr)*.75);
+ var bri=mix(.34,1.18,smoothstep(-.45,.85,i.k.z));
+ if(i.e>3.5){bas=mix(bas,vec3f(.27,.085,.30),step(.42,i.k.w)*step(-.1,i.k.z));}
+ else if(i.e>2.5){bas=mix(vec3f(.42,.050,.045),vec3f(.12,.19,.075),smoothstep(-.05,.45,i.k.z+i.k.x*.2));bri=1.;}
+ else if(i.e>1.5){bas=mix(vec3f(.085,.170,.045),vec3f(.165,.235,.065),i.k.x);bri=mix(1.25,.75,i.uv.x);}
+ else if(i.e>.5){bas=mix(vec3f(.155,.205,.150),vec3f(.070,.150,.060),step(.45,i.k.w)*step(.0,i.k.z));bri=.75+.45*i.k.x;}
+ var alb=bas*(.62+.75*i.k.x)*(.78+.30*i.k.z);let s=sombra(p,n,hash(i.c.xy+fract(g.jit.z)*61.));
+ var col=luz(alb,n,s,.30)*bri;
+ let tr=pow(max(dot(-v,g.sol.xyz),0.),3.);col+=g.cSol.rgb*mix(vec3f(.30,.10,.035),vec3f(.30,.36,.10),smoothstep(.12,.45,g.sol.y))*alb*5.*tr*s*(.4+.6*i.k.x);
  return vec4f(neblina(col,p),1.);}
 `;
 export const FIG=/*wgsl*/`
-struct V{@builtin(position) c:vec4f,@location(0) p:vec3f,@location(1) n:vec3f,@location(2) r:vec3f,@location(3) @interpolate(flat) f:u32,@location(4) @interpolate(flat) m:f32}
+struct V{@builtin(position) c:vec4f,@location(0) p:vec3f,@location(1) n:vec3f,@location(2) r:vec3f,@location(3) @interpolate(flat) f:u32,@location(4) @interpolate(flat) m:f32,@location(5) @interpolate(flat) k:u32}
 const L:u32=56u;
+const PENAS=array<vec3f,6>(vec3f(.40,.030,.018),vec3f(.026,.042,.078),vec3f(.68,.40,.050),vec3f(.70,.65,.55),vec3f(.060,.150,.060),vec3f(.58,.17,.030));
 fn pele(p:vec3f,n:vec3f,w:f32,b:vec4u,f:u32)->array<vec3f,2>{let q=vec4f(p,1.);let z=vec4f(n,0.);let i=f*L+b.x*3u;let j=f*L+b.y*3u;
  let a0=ossos[i]*w+ossos[j]*(1.-w);let a1=ossos[i+1u]*w+ossos[j+1u]*(1.-w);let a2=ossos[i+2u]*w+ossos[j+2u]*(1.-w);
  return array<vec3f,2>(vec3f(dot(a0,q),dot(a1,q),dot(a2,q)),vec3f(dot(a0,z),dot(a1,z),dot(a2,z)));}
-@vertex fn vs(@location(0) p:vec3f,@location(1) n:vec4f,@location(2) b:vec4u,@builtin(instance_index) f:u32)->V{var o:V;let r=pele(p,n.xyz,n.w,b,f);o.p=r[0];o.n=r[1];o.r=p;o.f=f;o.m=f32(b.z);o.c=g.vp*vec4f(o.p,1.);return o;}
+fn bo(d:f32)->f32{return smoothstep(-.007,.007,d);}
+@vertex fn vs(@location(0) p:vec3f,@location(1) n:vec4f,@location(2) b:vec4u,@builtin(instance_index) f:u32)->V{var o:V;let r=pele(p,n.xyz,n.w,b,f);o.p=r[0];o.n=r[1];o.r=p;if(b.x==7u||b.x==10u){o.r+=vec3f(select(-.476,.476,b.x==7u),.948,-.008);}o.f=f;o.k=b.w;o.m=f32(b.z);o.c=g.vp*vec4f(o.p,1.);return o;}
 @vertex fn vsS(@location(0) p:vec3f,@location(1) n:vec4f,@location(2) b:vec4u,@builtin(instance_index) f:u32)->@builtin(position) vec4f{return g.sh*vec4f(pele(p,n.xyz,n.w,b,f)[0],1.);}
 @fragment fn fs(i:V)->@location(0) vec4f{let k=i.f*L+51u;let c0=ossos[k];let c1=ossos[k+1u];let c2=ossos[k+2u];let c3=ossos[k+3u];
  let p=i.p;var n=normalize(i.n);let v=normalize(g.cam.xyz-p);let r=i.r;let z=textureSample(ruido,amL,r.xy*1.1+vec2f(r.z*.9,c0.w*3.7));let y=textureSample(ruido,amL,r.xy*vec2f(5.,1.4)+r.z*3.);
- var alb=c0.rgb;var env=.30;var br=.10;var face=0.;let f=i.f;var m=i.m;if(c2.w>.5&&r.y>1.2&&r.y<1.56&&(m<.5||(m>1.5&&m<2.5))){let gola=1.444+.018*sin(atan2(r.z+.02,r.x)*2.+1.6);m=select(2.,0.,r.y>gola);}
- if(m<.5){alb*=.86+.28*z.r;/* pintura do corpo: só massas de vermelho e preto, com borda de mão */
-  /* massas passadas com a mão: cobertura irregular, borda larga, nunca um corte reto de roupa */
-  let g1=textureSampleLevel(ruido,amL,vec2f(r.x*.9+r.z*.7,r.y*.55)+c0.w*2.3,0.);let g2=textureSampleLevel(ruido,amL,vec2f(r.x*5.+r.z*4.,r.y*.9)+c0.w*5.1,0.);
-  let e=(g1.r-.5)*.62+(z.r-.5)*.16;let ver=alb*vec3f(.98,.47,.38)*(.80+.4*z.b);let pre=alb*vec3f(.20,.24,.34);let t=c1.w;let dedo=smoothstep(.16,.52,g2.r+z.g*.25);var cv=0.;var cp=0.;
-  let qd=smoothstep(.42,.66,r.y+e*.30)*(1.-smoothstep(.96,1.14,r.y+e*.35));let br2=smoothstep(.30,.40,abs(r.x)+e*.12);
-  if(t<.5){}
-  else if(t<1.5){cv=smoothstep(1.02,1.34,r.y+e*.5)*.62;cp=qd*.92;}
-  else if(t<2.5){cp=max(smoothstep(-.05,.10,r.x+e*.25)*.88*smoothstep(1.50,1.40,r.y),qd*.8);cv=smoothstep(.05,.40,e+.12)*.40;}
-  else if(t<3.5){cp=smoothstep(1.18,.86,r.y+e*.6)*smoothstep(.18,.62,r.y+e*.3)*.88;cv=smoothstep(1.22,1.42,r.y+e*.3)*.55;}
-  else{cp=max(qd*.88,smoothstep(.14,.30,e)*.5);cv=smoothstep(1.40,1.52,r.y+e*.2)*.45+smoothstep(.10,.34,-e)*.30;}
-  alb=mix(alb,ver,clamp(cv,0.,1.)*mix(.62,1.,dedo));alb=mix(alb,pre,clamp(cp,0.,1.)*mix(.55,1.,dedo));
-  /* olhos ficam em sombra: rosto sugerido, sem traço */
-  let ol=exp(-pow((abs(r.x)-.029)/.020,2.)-pow((r.y-1.583)/.012,2.))*smoothstep(.03,.06,r.z)*step(1.5,r.y);alb*=1.-.26*ol;br=.045;env=.24;
-  face=smoothstep(.0,.045,r.z)*smoothstep(1.475,1.51,r.y)*(1.-smoothstep(1.62,1.65,r.y))*smoothstep(.085,.06,abs(r.x));let k3=f*L+12u;let nl=normalize(vec3f(r.x*1.1,(r.y-1.55)*.75,r.z+.05));n=normalize(mix(n,normalize(vec3f(dot(ossos[k3].xyz,nl),dot(ossos[k3+1u].xyz,nl),dot(ossos[k3+2u].xyz,nl))),face*.62));}
- else if(m<1.5){let fi=textureSampleLevel(ruido,amL,vec2f(atan2(r.z,r.x)*2.2,r.y*.9),0.);let gris=step(.08,c1.r);alb=mix(c1.rgb*(.80+.34*fi.g),mix(vec3f(.030,.027,.025),c1.rgb,smoothstep(.30,.72,fi.g+(z.g-.5)*.5)),gris);n=normalize(n+vec3f(fi.b-.5,0.,fi.a-.5)*.7);br=.0;env=.25;}
- else if(m<2.5){alb=c2.rgb*(.78+.44*z.r);n=normalize(n+vec3f(y.b-.5,(z.r-.5)*.3,y.a-.5)*.55);env=.22;br=.03;if(abs(r.y-1.0+.012*sin(r.x*20.))<.014&&abs(r.x)<.21&&c2.w>.5){alb=vec3f(.06,.04,.03);}}
+ var alb=c0.rgb;var env=.30;var br=.10;var face=0.;var fos=1.;var met=vec3f(0.);let f=i.f;var m=i.m;if(c2.w>.5&&r.y>1.2&&r.y<1.56&&abs(r.x)<.3&&(m<.5||(m>1.5&&m<2.5))){let gola=1.444+.018*sin(atan2(r.z+.02,r.x)*2.+1.6);m=select(2.,0.,r.y>gola);}
+ /* ofiício: 5 mestre, 6 homem de armas, 7 remador, 8 jogador */
+ let ofi=c1.w;let la0=abs(r.x);let bs=select(0.,dot(vec2f(la0-.172,r.y-1.385),vec2f(.571,-.820)),la0>.17&&r.y<1.42);
+ if(ofi>6.5&&ofi<7.5){if((m>1.5&&m<2.5&&(bs>.285||(r.z>.0&&r.y>1.315+la0*1.7&&r.y<1.5&&la0<.09)))||(m>2.5&&m<3.5&&r.y<.455)||(m>3.5&&m<4.5)){m=0.;}}
+ /* linha do cabelo traçada na superfície, não na malha */
+ if(m<1.5&&r.y>1.536&&c3.w>.5){let fio2=textureSampleLevel(ruido,amL,vec2f(atan2(r.z,r.x)*2.6,.3),0.).g;let li=select(1.537+max(0.,r.z+.012)*1.1,1.594+max(0.,r.z-.02)*.42,c3.w<1.5)+(fio2-.5)*.003;m=select(0.,1.,r.y>li);}
+ if(m<.5){alb*=.90+.20*z.r;/* pintura do corpo: só massas de vermelho e preto, de borda firme e desigual, com pele à mostra entre elas */
+  let g1=textureSampleLevel(ruido,amL,vec2f(r.x*.8+r.z*.5,r.y*.6)+c0.w*2.3,0.);let g2=textureSampleLevel(ruido,amL,vec2f(r.x*4.+r.z*3.,r.y*.8)+c0.w*5.1,0.);
+  /* a borda é de dedo arrastado: riscos compridos no sentido do corpo */
+  let ris=textureSampleLevel(ruido,amL,vec2f(r.x*7.+r.z*5.,r.y*.35)+c0.w*3.7,0.).g-.5;let e=(g1.r-.5)*.34+(z.r-.5)*.06+ris*.13;let el=(g1.g-.5)*.10+(z.r-.5)*.04;
+  let braco=smoothstep(.160,.195,abs(r.x))*step(r.y,1.33);let tr=1.-braco;let t=c1.w;var cv=0.;var cp=0.;let q3=fract(c0.w*7.3);let la=select(-1.,1.,fract(c0.w*3.1)>.5);let X=r.x*la;
+  if(t>.5){
+   /* ancas: massa preta contínua, que sobe para um lado e desce para o outro */
+   cp=bo(1.005+X*(.75+.6*q3)-r.y+e*.55)*bo(r.y-(.665-.12*q3)-X*1.15+e*.75)*tr;cp=max(cp,bo(.985-r.y+e*.12)*bo(r.y-.775+e*.12)*tr);
+   if(t<1.5){/* metade do tronco em vermelho, a outra em pele */cv=bo(X-.004+el)*bo(1.455-r.y+e*.08)*bo(r.y-.93+e*.3)*(1.-braco*bo(1.02-r.y+e*.6));cv=max(cv,bo(-X+.02+el)*bo(.36-r.y+e*.5)*bo(r.y-.13+e*.2));}
+   else if(t<2.5){/* quartejado: preto de um lado, vermelho na perna do outro */cp=max(cp,bo(X-.006+el)*bo(1.448-r.y+e*.08)*bo(r.y-.9));cv=bo(-X+.01+el)*bo(.70-r.y+e*.6)*bo(r.y-.24+e*.5);}
+   else if(t<3.5){/* braços pretos, vermelho atravessado no peito */cp=max(cp,braco*bo(1.17+X*.12-r.y+e*.6));cv=tr*bo(r.y-1.215-X*.95+e*.7)*bo(1.375+X*.75-r.y+e*.5)*bo(1.455-r.y);}
+   else{/* vermelho antigo, gasto, só nos ombros */cv=bo(r.y-1.335+abs(r.x)*.42+e*.7)*bo(1.455-r.y+e*.1)*.80;}
+   cv*=1.-cp;}
+  let mao2=.80+.20*smoothstep(.25,.60,g2.r);alb=mix(alb,vec3f(.40,.082,.042)*(.86+.28*z.g),cv*mao2*.92);
+  let bac=smoothstep(.74,.80,r.y)*(1.-smoothstep(.955,.99,r.y))*tr;alb=mix(alb,vec3f(.026,.022,.024)*mix(.8+.4*z.g,1.,bac),cp*mix(mao2,1.,bac)*.95);
+  n=normalize(mix(n,normalize(vec3f(dot(ossos[f*L].xyz,vec3f(r.x*1.3,0.,r.z)),dot(ossos[f*L+1u].xyz,vec3f(r.x*1.3,0.,r.z)),dot(ossos[f*L+2u].xyz,vec3f(r.x*1.3,0.,r.z)))+vec3f(0.,.0001,0.)),bac*.92));
+  if(t<4.5&&t>.5){let ba=step(.17,la0)*(1.-smoothstep(.010,.012,abs(bs-.128)));let jo=step(r.y,.6)*step(.4,q3)*(1.-smoothstep(.009,.011,abs(r.y-.428)));let fa=max(ba,jo);alb=mix(alb,mix(vec3f(.60,.53,.40),vec3f(.42,.075,.04),step(.5,fract(r.z*38.))),fa);}
+  /* rosto: órbita, base do nariz e boca em sombra curta; o resto é a luz nos planos */
+  face=smoothstep(.0,.040,r.z)*smoothstep(1.475,1.505,r.y)*(1.-smoothstep(1.625,1.65,r.y))*(1.-smoothstep(.06,.085,abs(r.x)));let ax=abs(r.x);
+  let orb=exp(-qd((ax-.0285)/.0175)-qd((r.y-1.5835)/.0085));let fen=exp(-qd((ax-.0290)/.0125)-qd((r.y-1.5805+ax*.03)/.0030));let boc=exp(-qd(r.x/.0185)-qd((r.y-1.5266)/.0026));let nar=exp(-qd(r.x/.0125)-qd((r.y-1.5455)/.0042));let lab=exp(-qd(r.x/.017)-qd((r.y-1.5262)/.0095));
+  alb*=mix(vec3f(1.),vec3f(1.02,.86,.84),lab*face);alb*=1.-face*clamp(.42*orb+.62*fen+.52*boc+.34*nar,0.,.82);br=.05*(1.-bac)*(1.-cp*.8);env=.24;fos=1.-.85*cp;alb*=1.-.35*bac*cp;
+  let k3=f*L+12u;let nl=normalize(vec3f(r.x*1.1,(r.y-1.55)*.75,r.z+.05));n=normalize(mix(n,normalize(vec3f(dot(ossos[k3].xyz,nl),dot(ossos[k3+1u].xyz,nl),dot(ossos[k3+2u].xyz,nl))),face*.18));}
+ else if(m<1.5){let fi=textureSampleLevel(ruido,amL,vec2f(atan2(r.z,r.x)*2.2,r.y*.9),0.);let gris=step(.08,c1.r);alb=mix(c1.rgb*(.86+.28*fi.g),c1.rgb*mix(.42,1.,smoothstep(.18,.62,fi.g+(z.g-.5)*.4)),gris);n=normalize(n+vec3f(fi.b-.5,0.,fi.a-.5)*.5);br=.0;env=.25;}
+ else if(m<2.5){alb=c2.rgb*(.80+.40*z.r);n=normalize(n+vec3f(y.b-.5,(z.r-.5)*.3,y.a-.5)*.55);env=.22;br=.03;let linho=vec3f(.70,.66,.58)*(.86+.28*z.r);
+  if(ofi>4.5&&ofi<5.5){/* gibão acolchoado, mangas golpeadas que deixam sair a camisa */
+   let cos0=(1.-smoothstep(.0015,.0035,abs(fract(la0*17.+.5)-.5)/17.))*step(1.0,r.y)*step(bs,.001);alb*=1.-.45*cos0;let ab=step(.0,r.z)*step(1.02,r.y)*step(r.y,1.43);alb=mix(alb,alb*.25,ab*(1.-smoothstep(.003,.006,la0)));alb=mix(alb,vec3f(.62,.47,.20),ab*(1.-smoothstep(.0045,.0065,length(vec2f(la0,(fract(r.y*24.)-.5)/24.)))));
+   let an=atan2(r.z+.022,(la0-.172-bs*.571)*.82+(r.y-1.385+bs*.82)*.571);let go=step(.055,bs)*step(bs,.185)*smoothstep(.30,.42,abs(fract(an*1.11)-.5))*step(.12,abs(fract(bs*7.7)-.5)+.12);alb=mix(alb,linho,go);if(bs>.462||r.y>1.432){alb=linho;}}
+  else if(ofi<6.5&&ofi>5.5){/* saio de lã sob o aço, saia de couro em tiras */if(r.y<.94&&la0<.24){alb=vec3f(.150,.085,.048)*(.8+.4*z.r)*(1.-.55*(1.-smoothstep(.02,.07,abs(fract(atan2(r.z,r.x)*3.6)-.5))));}}
+  else if(ofi<7.5&&ofi>6.5){/* camisa gasta, faixa na cintura */alb*=.82+.30*smoothstep(.35,.65,z.g);let fx=abs(r.y-1.005+.010*sin(r.x*14.))-.027;if(fx<0.&&la0<.21){alb=mix(vec3f(.36,.055,.035),vec3f(.10,.13,.20),step(.5,fract(c0.w*5.7)))*(.72+.5*y.r);}if(bs>.262){alb*=.70;}}
+  if(c2.w>.5&&ofi!=7.&&abs(r.y-1.0+.012*sin(r.x*20.))<.014&&la0<.21){alb=vec3f(.06,.04,.03);if(la0<.018&&r.z>0.){alb=vec3f(.52,.40,.18);}}}
  else if(m<3.5){alb=c3.rgb*(.8+.4*z.r);br=.03;}
- else if(m<4.5){alb=vec3f(.065,.045,.034);br=.12;}
+ else if(m<4.5){alb=vec3f(.075,.050,.036)*(.8+.4*z.r);br=.14;}
  else if(m<5.5){alb=vec3f(.58,.53,.43);br=.08;}
- else{alb=c2.rgb*.55+vec3f(.05,.015,.01);br=.03;}
- let s=sombra(p,n,hash(i.c.xy+fract(g.jit.z)*61.))*(1.-face*.35);var col=luz(alb,n,s*g.ag2.w,env);
+ else if(m<6.5){let h=fract(c0.w*9.1);alb=select(select(mix(vec3f(.075,.095,.12),vec3f(.24,.055,.035),step(.55,h)),vec3f(.21,.022,.020),ofi<5.5),vec3f(.052,.060,.085),i.k==1u)*(.82+.36*z.r);n=normalize(n+vec3f(y.b-.5,0.,y.a-.5)*.4);br=.03;}
+ else if(m<7.5){/* algodão cru, fiado à mão; barra tingida de urucum */alb=vec3f(.66,.585,.445)*(.80+.40*y.r)*(.92+.16*z.r);if(i.k==1u&&abs(r.y-.715)<.017){alb=vec3f(.44,.085,.045);}if(i.k==0u){alb=mix(vec3f(.58,.50,.37),vec3f(.42,.075,.040),step(.5,fract(atan2(r.x,r.z)*3.5)));}env=.26;br=.02;}
+ else if(m<8.5){let pl=u32(fract(c0.w*7.31)*4.);let id=array<u32,24>(0u,3u,0u,1u,0u,3u, 2u,1u,3u,1u,4u,2u, 0u,1u,5u,3u,1u,0u, 3u,1u,0u,3u,1u,1u)[pl*6u+min(i.k,5u)];let fio=textureSampleLevel(ruido,amL,vec2f(atan2(r.x,r.z)*9.,r.y*3.),0.).g;alb=PENAS[id]*(.60+.50*fio)*(.80+.20*f32(i.k!=1u));env=.24;br=.05;}
+ else if(m<9.5){/* aço polido à mão: o céu e a areia fazem a cor */let e0=normalize(reflect(-v,normalize(n+vec3f(z.b-.5,0.,z.a-.5)*.25)));alb=vec3f(.105,.110,.115);br=.9;env=.12;fos=0.;met=mix(g.cReb.rgb*.20,ceuBase(e0)*.30,smoothstep(-.25,.45,e0.y))*(.50+.45*z.r);}
+ else{alb=PENAS[(array<u32,3>(3u,1u,0u))[min(i.k,2u)]]*vec3f(1.05);br=.35;}
+ let s=sombra(p,n,hash(i.c.xy+fract(g.jit.z)*61.))*(1.-face*.18);var col=luz(alb,n,s*g.ag2.w,env)+met;
  /* terminador quente na pele e contorno de céu */
- let l=dot(n,g.sol.xyz);if(m<.5){col+=alb*vec3f(1.,.32,.14)*g.cSol.rgb*exp(-pow((l-.02)*5.,2.))*.10*s;}
+ let l=dot(n,g.sol.xyz);if(m<.5){col+=alb*vec3f(1.,.32,.14)*g.cSol.rgb*exp(-qd((l-.02)*5.))*.10*s;}
  let hv=normalize(v+g.sol.xyz);let nh=max(dot(n,hv),0.);col+=g.cSol.rgb*pow(nh,26.)*br*.55*s;
- let fr=pow(1.-max(dot(n,v),0.),3.);col+=ceuBase(normalize(reflect(-v,n)+vec3f(0.,.2,0.)))*fr*.085*(.35+.65*smoothstep(-.4,.5,n.y+.3));
+ let fr=pow(1.-max(dot(n,v),0.),3.);col+=ceuBase(normalize(reflect(-v,n)+vec3f(0.,.2,0.)))*fr*.085*fos*(.35+.65*smoothstep(-.4,.5,n.y+.3));
  let h=p.y-alt(p.x,p.z);col*=mix(.55,1.,smoothstep(-.02,.42,h));if(p.y<.05){col*=mix(.6,1.,smoothstep(-.3,.05,p.y));}
  return vec4f(neblina(col,p),1.);}
 `;

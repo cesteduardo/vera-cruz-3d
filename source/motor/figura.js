@@ -1,5 +1,5 @@
 // Figuras humanas: malhas esculpidas em pose de repouso e esqueleto resolvido por alvos (mãos, pés, olhar).
-import {cone,elip,esculpe} from './escultura.js';
+import {cone,elip,esculpe} from './escultura.js';import {trajes,aco,capelo} from './traje.js';
 export const OSSOS=17,PEL=0,ESP=1,PEI=2,PES=3,CAB=4,BE=5,AE=6,ME=7,BD=8,AD=9,MD=10,CE=11,JE=12,TE=13,CD=14,JD=15,TD=16;
 export const PELE=0,CABELO=1,PANO=2,CALCA=3,COURO=4,OSSO=5,GORRO=6;
 /* articulações em repouso, metros; a figura olha para +z e tem a esquerda em +x */
@@ -11,39 +11,45 @@ const L_BRA=Math.hypot(.162,.233,.002),L_ANT=Math.hypot(.142,.204,.016),L_COX=Ma
 /* ---------- malhas ---------- */
 const membros=(g,vest)=>{const v=[],e=vest?.012:0,mb=vest?PANO:PELE,mp=vest?CALCA:PELE;
  for(const s of[1,-1]){const o=s>0?0:3,q=(a)=>[a[0]*s,a[1],a[2]];
-  v.push(elip(q([.170,1.372,-.024]),[.050*g+e,.055*g+e,.050*g+e],mb,BE+o,.05));
-  v.push(cone(q([.176,1.36,-.022]),q([.33,1.158,-.024]),.041*g+e*1.3,.0335*g+e*1.3,mb,BE+o,.03));
-  v.push(elip(q([.24,1.275,-.014]),[.037*g+e,.062*g+e,.039*g+e],mb,BE+o,.04));
-  v.push(cone(q([.332,1.155,-.024]),q([.474,.952,-.008]),.0345*g+e*1.2,.0235*g+e*1.6,mb,AE+o,.025));
-  v.push(elip(q([.366,1.10,-.021]),[.028*g+e,.075*g+e,.030*g+e],mb,AE+o,.035));
-  v.push(cone(q([.088,.9,0]),q([.105,.5,.01]),.074*g+e*.4,.048*g+e*.4,mp,CE+o,.035));
-  v.push(elip(q([.092,.76,.014]),[.066*g+e*.4,.14*g,.074*g+e*.4],mp,CE+o,.05));
-  v.push(elip(q([.106,.49,.02]),[.045*g+e*.3,.05*g,.047*g+e*.3],mp,JE+o,.03));
-  v.push(cone(q([.106,.48,.008]),q([.112,.09,-.018]),.046*g+e*.3,.03*g+e*.3,mp,JE+o,.03));
-  v.push(elip(q([.108,.35,-.022]),[.044*g+e*.3,.11*g,.049*g+e*.3],mp,JE+o,.04));
+  v.push(elip(q([.166,1.364,-.022]),[.050*g+e,.052*g+e,.048*g+e],mb,BE+o,.07));
+  v.push(cone(q([.174,1.36,-.022]),q([.328,1.160,-.024]),.041*g+e*1.3,.0355*g+e*1.3,mb,BE+o,.04));
+  v.push(elip(q([.236,1.280,-.014]),[.034*g+e,.075*g+e,.037*g+e],mb,BE+o,.06));
+  v.push(cone(q([.328,1.160,-.024]),q([.474,.952,-.008]),.0355*g+e*1.2,.0215*g+e*1.6,mb,AE+o,.04));
+  v.push(elip(q([.366,1.104,-.021]),[.0265*g+e,.085*g+e,.0285*g+e],mb,AE+o,.05));
+  v.push(cone(q([.088,.9,0]),q([.105,.5,.01]),.074*g+e*.4,.047*g+e*.4,mp,CE+o,.035));
+  v.push(elip(q([.092,.76,.014]),[.066*g+e*.4,.15*g,.072*g+e*.4],mp,CE+o,.05));
+  v.push(elip(q([.106,.49,.018]),[.044*g+e*.3,.055*g,.046*g+e*.3],mp,JE+o,.04));
+  v.push(cone(q([.106,.48,.008]),q([.112,.09,-.018]),.045*g+e*.3,.028*g+e*.3,mp,JE+o,.03));
+  v.push(elip(q([.108,.35,-.020]),[.043*g+e*.3,.12*g,.047*g+e*.3],mp,JE+o,.05));
   const mt=vest?COURO:PELE;
   v.push(elip(q([.112,.04,-.045]),[.03+e*.3,.036,.034],mt,TE+o,.02));
   v.push(cone(q([.112,.062,-.015]),q([.122,.026,.105]),.033+e*.4,.026+e*.3,mt,TE+o,.022));
   v.push(cone(q([.108,.022,.1]),q([.135,.02,.09]),.022,.02,mt,TE+o,.02));
-  v.push(elip(q([.057,.905,-.042]),[.064*g+e,.075*g,.062*g+e],vest?PANO:PELE,PEL,.05));}
+  v.push(elip(q([.055,.905,-.040]),[.064*g+e,.080*g,.060*g+e],vest?PANO:PELE,PEL,.06));}
  return v};
 const tronco=(g,vest,barriga=0)=>{const e=vest?.016:0,m=vest?PANO:PELE;return[
- elip([0,1.27,-.014],[.147*g+e,.17,.094*g+e],m,PEI,.05),cone([-.125,1.375,-.026],[.125,1.375,-.026],.047*g+e,.047*g+e,m,PEI,.05),
- elip([0,1.10,-.002+barriga*.4],[.128*g+e,.17,.080*g+e+barriga],m,ESP,.06),elip([0,.95,-.006],[.127*g+e,.10,.084*g+e],m,PEL,.06),
- elip([.06,1.315,.045],[.066*g,.045,.035*g],m,PEI,.045),elip([-.06,1.315,.045],[.066*g,.045,.035*g],m,PEI,.045),
- cone([0,1.4,-.03],[0,1.5,-.012],.056*g+.004,.051*g,PELE,PES,.035),
- cone([.12,1.398,-.03],[.03,1.46,-.032],.034*g+e,.04*g+e*.4,m,PEI,.035),cone([-.12,1.398,-.03],[-.03,1.46,-.032],.034*g+e,.04*g+e*.4,m,PEI,.035)]};
+ elip([0,1.27,-.014],[.143*g+e,.17,.092*g+e],m,PEI,.05),cone([-.118,1.372,-.026],[.118,1.372,-.026],.044*g+e,.044*g+e,m,PEI,.06),
+ elip([0,1.10,-.002+barriga*.4],[.122*g+e,.17,.078*g+e+barriga],m,ESP,.06),elip([0,.95,-.006],[.126*g+e,.10,.084*g+e],m,PEL,.06),
+ /* bacia fechada numa massa só */
+ elip([0,.872,.004],[.105*g+e,.072,.070*g+e],m,PEL,.06),
+ elip([.055,1.325,.034],[.07*g,.055,.031*g],m,PEI,.07),elip([-.055,1.325,.034],[.07*g,.055,.031*g],m,PEI,.07),
+ cone([0,1.4,-.028],[0,1.5,-.012],.047*g+.003,.043*g+.002,PELE,PES,.045),
+ cone([.112,1.386,-.030],[.026,1.452,-.030],.026*g+e,.032*g+e*.4,m,PEI,.05),cone([-.112,1.386,-.030],[-.026,1.452,-.030],.026*g+e,.032*g+e*.4,m,PEI,.05)]};
 const saia=()=>({t:'f',m:PANO,o:PEL,k:.05,min:[-.24,.56,-.2],max:[.24,1.02,.21],f:(x,y,z)=>{const t=Math.min(1,Math.max(0,(1-y)/.42)),ra=.148+.075*t,rb=.108+.07*t,a=Math.atan2(z,x),p=1+.045*t*Math.sin(a*9)+.03*t*Math.sin(a*5+1);const k=Math.hypot(x/(ra*p),(z-.004)/(rb*p));return Math.max((k-1)*Math.min(ra,rb)*.9,.6-y+.012*Math.sin(a*4),y-1)}});
-const cabeca=(tipo)=>{const v=[elip([0,1.602,-.008],[.072,.086,.09],PELE,CAB,.03),elip([0,1.552,.014],[.0595,.072,.064],PELE,CAB,.03),elip([0,1.502,.044],[.034,.022,.028],PELE,CAB,.03),elip([.043,1.523,.004],[.022,.026,.028],PELE,CAB,.03),elip([-.043,1.523,.004],[.022,.026,.028],PELE,CAB,.03),
- cone([-.028,1.598,.069],[.028,1.598,.069],.0125,.0125,PELE,CAB,.026),cone([0,1.585,.077],[0,1.553,.0895],.0065,.0105,PELE,CAB,.018),
- elip([.036,1.556,.05],[.024,.022,.024],PELE,CAB,.022),elip([-.036,1.556,.05],[.024,.022,.024],PELE,CAB,.022),cone([-.012,1.522,.066],[.012,1.522,.066],.0095,.0095,PELE,CAB,.022),
- elip([.0705,1.560,-.006],[.0075,.024,.015],PELE,CAB,.01),elip([-.0705,1.560,-.006],[.0075,.024,.015],PELE,CAB,.01),cone([0,1.49,-.018],[0,1.44,-.026],.049,.051,PELE,PES,.035)];
- for(const s of[1,-1])v.push({...elip([.029*s,1.580,.094],[.023,.0115,.016],PELE,CAB,.022),sub:1});
+const cabeca=(tipo)=>{const v=[elip([0,1.606,-.010],[.0705,.084,.089],PELE,CAB,.03),elip([0,1.560,.012],[.0585,.068,.064],PELE,CAB,.03),elip([0,1.500,.050],[.026,.019,.023],PELE,CAB,.028),elip([.043,1.520,.010],[.018,.024,.030],PELE,CAB,.03),elip([-.043,1.520,.010],[.018,.024,.030],PELE,CAB,.03),
+ /* sobrancelha, nariz, maçãs, boca: planos francos, que a luz lê de longe */
+ cone([-.032,1.601,.066],[.032,1.601,.066],.0135,.0135,PELE,CAB,.016),cone([0,1.594,.077],[0,1.557,.0935],.0068,.0100,PELE,CAB,.012),
+ elip([.0105,1.5535,.0850],[.0085,.0070,.0095],PELE,CAB,.007),elip([-.0105,1.5535,.0850],[.0085,.0070,.0095],PELE,CAB,.007),
+ elip([.040,1.560,.047],[.022,.017,.024],PELE,CAB,.018),elip([-.040,1.560,.047],[.022,.017,.024],PELE,CAB,.018),
+ cone([-.0155,1.5325,.0700],[.0155,1.5325,.0700],.0062,.0062,PELE,CAB,.010),cone([-.0135,1.5205,.0690],[.0135,1.5205,.0690],.0066,.0066,PELE,CAB,.010),
+ elip([.0690,1.566,-.006],[.0075,.024,.015],PELE,CAB,.01),elip([-.0690,1.566,-.006],[.0075,.024,.015],PELE,CAB,.01),cone([0,1.495,-.016],[0,1.44,-.026],.043,.047,PELE,PES,.035)];
+ for(const s of[1,-1])v.push({...elip([.0285*s,1.581,.0905],[.0205,.0105,.0190],PELE,CAB,.012),sub:1});v.push({...cone([-.017,1.5265,.0835],[.017,1.5265,.0835],.0030,.0030,PELE,CAB,.006),sub:1});
  const cab=(lim,ex,cx=.0065)=>({t:'f',m:CABELO,o:CAB,k:.008,pri:.003,min:[-.1,1.42,-.12],max:[.1,1.71,.1],f:(x,y,z)=>{const a=[.072+cx,.086+cx,.09+cx],px=x,py=y-1.602,pz=z+.008,k0=Math.hypot(px/a[0],py/a[1],pz/a[2]),k1=Math.hypot(px/a[0]**2,py/a[1]**2,pz/a[2]**2);return Math.max(k0*(k0-1)/Math.max(k1,1e-5),lim(x,y,z)+.0045*Math.sin(Math.atan2(z,x)*17)*Math.sin(x*110+z*70))}});
  if(tipo==='terra')v.push(cab((x,y,z)=>1.592+Math.max(0,z-.02)*.42-y,.0016));
  else{v.push(cab((x,y,z)=>1.535+Math.max(0,z+.012)*1.1-y,.002,.015));
-  if(tipo==='barba')v.push({t:'f',m:CABELO,o:CAB,k:.012,pri:.002,min:[-.08,1.44,-.02],max:[.08,1.56,.11],f:(x,y,z)=>{const a=[.063,.06,.066],k=Math.hypot(x/a[0],(y-1.512)/a[1],(z-.02)/a[2]);return Math.max((k-1)*.058,y-1.535+Math.abs(z-.03)*-.1,-(z+.012))}});
-  if(tipo==='gorro'||tipo==='barba'){v.push(elip([.006,1.672,-.02],[.088,.034,.098],GORRO,CAB,.012));v.push(cone([-.05,1.645,-.01],[.05,1.645,-.01],.036,.036,GORRO,CAB,.02))}}
+  if(tipo==='barba'||tipo==='ferro')v.push({t:'f',m:CABELO,o:CAB,k:.012,pri:.002,min:[-.08,1.44,-.02],max:[.08,1.56,.11],f:(x,y,z)=>{const a=[.063,.06,.066],k=Math.hypot(x/a[0],(y-1.512)/a[1],(z-.02)/a[2]);return Math.max((k-1)*.058,y-1.535+Math.abs(z-.03)*-.1,-(z+.012))}});
+  if(tipo==='ferro')v.push(...capelo());else if(tipo==='barba'){/* barrete de aba, caído para um lado */v.push(elip([.012,1.676,-.022],[.102,.026,.112],GORRO,CAB,.016),elip([0,1.648,-.010],[.0795,.022,.0975],GORRO,CAB,.010),cone([.05,1.682,-.05],[.075,1.668,.02],.018,.016,GORRO,CAB,.03))}
+  else if(tipo==='gorro'){/* carapuça de lã, dobrada na borda */v.push(elip([.004,1.655,-.018],[.0785,.062,.0945],GORRO,CAB,.014),elip([0,1.637,-.012],[.0815,.0145,.0985],GORRO,CAB,.006),elip([.02,1.704,-.045],[.036,.026,.045],GORRO,CAB,.03))}}
  return v};
 /* mão esquerda, do punho para baixo (-y), palma para -x, polegar para +z */
 const mao=(pose)=>{const v=[],zs=[.029,.0095,-.0095,-.027],cp=[[.041,.026,.021],[.045,.029,.022],[.041,.026,.021],[.033,.02,.018]];
@@ -58,14 +64,14 @@ const TOE=[[.12,.02,.12],[-.12,.02,.12]],SEG=[[PEL,[-.06,.93,0],[.06,.93,0],.1],
 /* pesos: os dois ossos mais próximos, com passagem suave nas juntas */
 const pesos=(m,fixo)=>{const B=[],P=[];for(let i=0;i<m.p.length;i+=3){if(fixo!==undefined){B.push(fixo,fixo);P.push(1);continue}const p=[m.p[i],m.p[i+1],m.p[i+2]];let a=9,b=9,ia=0,ib=0;
   for(const[o,q,r,raio]of SEG){if(p[1]<.9&&(p[0]>.012&&o>=CD&&o<=TD||p[0]<-.012&&o>=CE&&o<=TE))continue;const d=Math.max(0,seg(p,q,r)-raio*.86);if(d<a){b=a;ib=ia;a=d;ia=o}else if(d<b){b=d;ib=o}}
-  const w=Math.max(0,1-(b-a)/.045);B.push(ia,ib);P.push(1-.5*w*w*(3-2*w))}m.b=B;m.w=P;return m};
+  const w=Math.max(0,1-(b-a)/.07);B.push(ia,ib);P.push(1-.5*w*w*(3-2*w))}m.b=B;m.w=P;return m};
 export const malhas=()=>{const M={};
- const corpo=(n,g,vest,passo,bar)=>{const v=[...tronco(g,vest,bar),...membros(g,vest)];if(vest)v.push(saia());M[n]=pesos(esculpe(v,passo,(x,y,z)=>-y))};
- corpo('homem',1,0,.0135,.004);corpo('homemL',1,0,.024,.004);corpo('velho',.9,0,.0135,.012);corpo('vestido',1,1,.0145,.006);corpo('vestidoL',1,1,.025,.006);
- for(const t of['terra','cabelo','gorro','barba'])M['c_'+t]=pesos(esculpe(cabeca(t),.0066),CAB);
+ const corpo=(n,g,vest,passo,bar,ex)=>{const v=[...tronco(g,vest,bar),...membros(g,vest)];if(vest)v.push(saia());if(ex)v.push(...aco());M[n]=pesos(esculpe(v,passo,(x,y,z)=>-y))};
+ corpo('homem',1,0,.0135,.002);corpo('homemL',1,0,.022,.002);corpo('velho',.9,0,.0135,.006);corpo('vestido',1,1,.0145,.006);corpo('vestidoL',1,1,.025,.006);corpo('armado',1,1,.0145,.006,1);
+ for(const t of['terra','cabelo','gorro','barba','ferro'])M['c_'+t]=pesos(esculpe(cabeca(t),.0056),CAB);
  for(const t of['solta','aponta','pinca']){const m=esculpe(mao(t),.0034);M['e_'+t]=pesos(m,ME);const d={p:m.p.map((c,i)=>i%3?c:-c),n:m.n.map((c,i)=>i%3?c:-c),i:[],mat:m.mat};for(let i=0;i<m.i.length;i+=3)d.i.push(m.i[i],m.i[i+2],m.i[i+1]);M['d_'+t]=pesos(d,MD)}
- M.osso=pesos(esculpe([cone([0,1.5105,.070],[0,1.5065,.0885],.0037,.0022,OSSO,CAB,.004)],.0016),CAB);
- return M};
+ M.osso=pesos(esculpe([cone([0,1.5130,.074],[0,1.4960,.0885],.0036,.0021,OSSO,CAB,.004)],.0016),CAB);
+ return Object.assign(M,trajes())};
 
 /* ---------- esqueleto ---------- */
 const v3=()=>new Float64Array(3);
@@ -73,7 +79,7 @@ export const figura=(o={})=>({x:0,z:0,y:0,giro:0,esc:1,quadril:.93,qx:0,qz:0,inc
  mE:Float64Array.of(.25,.82,.05),mD:Float64Array.of(-.25,.82,.05),pE:Float64Array.of(.115,.082,-.02),pD:Float64Array.of(-.115,.082,-.02),
  cotE:Float64Array.of(.35,-.2,-1),cotD:Float64Array.of(-.35,-.2,-1),joeE:Float64Array.of(.12,.15,1),joeD:Float64Array.of(-.12,.15,1),
  dE:v3(),polE:v3(),dD:v3(),polD:v3(),abre:0,
- corpo:'homem',cab:'terra',maoE:'solta',maoD:'solta',osso:0,pinta:1,pele:Float32Array.of(.36,.2,.125),cab_:Float32Array.of(.02,.016,.014),pano:Float32Array.of(.3,.26,.2),calca:Float32Array.of(.16,.15,.14),sem:Math.random(),vis:1,fase:0,anda:0,...o});
+ corpo:'homem',cab:'terra',maoE:'solta',maoD:'solta',osso:0,pinta:1,saia:'',testa:'',colar:0,bracos:0,capa:0,espada:0,pele:Float32Array.of(.36,.2,.125),cab_:Float32Array.of(.02,.016,.014),pano:Float32Array.of(.3,.26,.2),calca:Float32Array.of(.16,.15,.14),sem:Math.random(),vis:1,fase:0,anda:0,...o});
 const R=Array.from({length:OSSOS},()=>new Float64Array(9)),O=Array.from({length:OSSOS},v3),A=new Float64Array(9),Bm=new Float64Array(9),C9=new Float64Array(9),tmp=v3(),tm2=v3(),alvo=v3(),pol=v3();
 const rotX=(o,a)=>{const c=Math.cos(a),s=Math.sin(a);o[0]=1;o[1]=o[2]=o[3]=o[6]=0;o[4]=c;o[5]=s;o[7]=-s;o[8]=c};
 const rotY=(o,a)=>{const c=Math.cos(a),s=Math.sin(a);o[0]=c;o[2]=-s;o[1]=o[3]=o[5]=o[7]=0;o[4]=1;o[6]=s;o[8]=c};
@@ -90,10 +96,10 @@ const doisOssos=(ia,ib,ic,l1,l2,t,pl)=>{const s=O[ia];let dx=t[0]-s[0],dy=t[1]-s
  const c=(l1*l1+d*d-l2*l2)/(2*l1*d),a=l1*c,h=l1*Math.sqrt(Math.max(0,1-c*c));const ux=dx/d,uy=dy/d,uz=dz/d;let k=pl[0]*ux+pl[1]*uy+pl[2]*uz,px=pl[0]-k*ux,py=pl[1]-k*uy,pz=pl[2]-k*uz;const l=Math.hypot(px,py,pz)||1;px/=l;py/=l;pz/=l;
  const e=O[ib];e[0]=s[0]+ux*a+px*h;e[1]=s[1]+uy*a+py*h;e[2]=s[2]+uz*a+pz*h;const w=O[ic];w[0]=s[0]+dx;w[1]=s[1]+dy;w[2]=s[2]+dz;
  base(A,e[0]-s[0],e[1]-s[1],e[2]-s[2],px,py,pz);daBase(ia);base(A,w[0]-e[0],w[1]-e[1],w[2]-e[2],px,py,pz);daBase(ib)};
+const filho=(i,p,rx,ry,rz)=>{const a=J[i],b=J[p];ap(tmp,R[p],a[0]-b[0],a[1]-b[1],a[2]-b[2]);O[i][0]=O[p][0]+tmp[0];O[i][1]=O[p][1]+tmp[1];O[i][2]=O[p][2]+tmp[2];rotX(A,rx);m3(R[i],R[p],A);rotY(A,ry);m3(R[i],R[i],A);rotZ(A,rz);m3(R[i],R[i],A)};
 /* resolve a pose e grava OSSOS matrizes 3x4 em S a partir de off; guarda pontos do mundo pedidos em f.pt */
 export const resolve=(f,S,off)=>{
  O[PEL][0]=f.qx;O[PEL][1]=f.quadril;O[PEL][2]=f.qz;rotX(A,f.incP);rotZ(Bm,f.lado*.5);m3(R[PEL],A,Bm);
- const filho=(i,p,rx,ry,rz)=>{const a=J[i],b=J[p];ap(tmp,R[p],a[0]-b[0],a[1]-b[1],a[2]-b[2]);O[i][0]=O[p][0]+tmp[0];O[i][1]=O[p][1]+tmp[1];O[i][2]=O[p][2]+tmp[2];rotX(A,rx);m3(R[i],R[p],A);rotY(A,ry);m3(R[i],R[i],A);rotZ(A,rz);m3(R[i],R[i],A)};
  filho(ESP,PEL,f.inc*.5,f.tor*.45,-f.lado*.5);filho(PEI,ESP,f.inc*.5,f.tor*.55,-f.lado*.3);filho(PES,PEI,-f.inc*.35+f.olhaP*.35,f.olhaY*.4,0);filho(CAB,PES,-f.inc*.4+f.olhaP*.65,f.olhaY*.6,0);
  for(let l=0;l<2;l++){const s=l?-1:1,b=l?BD:BE,mao=l?f.mD:f.mE,cot=l?f.cotD:f.cotE;const a=J[b],c=J[PEI];
   ap(tmp,R[PEI],a[0]-c[0],a[1]-c[1],a[2]-c[2]);const o=O[b];o[0]=O[PEI][0]+tmp[0];o[1]=O[PEI][1]+tmp[1];o[2]=O[PEI][2]+tmp[2];

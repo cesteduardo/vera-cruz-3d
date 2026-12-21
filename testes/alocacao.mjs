@@ -1,0 +1,6 @@
+// Zero alocação: anima e resolve a cena por 20 mil quadros e mede o crescimento do heap. uso: node --expose-gc testes/alocacao.mjs
+import * as P from '../source/lugares/praia.js';import {resolve} from '../source/motor/figura.js';import {perspectiva,visao,visaoSol,orto,mul,inversa} from '../source/motor/mat.js';
+const c=P.monta('manhã'),S=new Float32Array(48*224),cam={pos:[0,1.7,11.6],yaw:.1,pit:0,passo:0,andando:0},m=Array.from({length:4},()=>new Float32Array(16)),cen=[0,1,-6],sol=[.5,.8,-.1];c.D.S=S;c.D.fila=[];let T=0;
+const q=n=>{for(let i=0;i<n;i++){T+=1/60;cam.passo+=.05;cam.yaw=.1+.2*Math.sin(T*.2);cam.andando=.5;c.anima(cam,T,1/60);for(let k=0;k<c.figs.length;k++)resolve(c.figs[k],S,k*224);perspectiva(m[0],.96,1.78,.06);visao(m[1],cam.pos,cam.yaw,cam.pit,0);mul(m[2],m[0],m[1]);inversa(m[3],m[2]);visaoSol(m[1],cen,sol,70);orto(m[0],34,30,1,150)}};
+c.D.vai('vem');c.D.velho('vem');q(6000);gc();gc();const a=process.memoryUsage().heapUsed,t=performance.now();q(20000);const dt=performance.now()-t,b=process.memoryUsage().heapUsed;gc();gc();const d=process.memoryUsage().heapUsed;
+console.log(`por quadro: ${((b-a)/20000).toFixed(1)} bytes antes da coleta, ${((d-a)/20000).toFixed(2)} retidos; CPU da cena ${(dt/20000).toFixed(3)} ms`);
