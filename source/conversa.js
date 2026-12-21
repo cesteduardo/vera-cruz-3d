@@ -1,7 +1,7 @@
 // Conversa: parte cada parágrafo em falas curtas, diz quem fala, para onde a vista vai e o gesto de cada trecho. Não altera uma letra do texto.
 import {TEXTOS} from './dados/textos.js';
 /* id: [quem, [períodos, plano, alvo, gesto]...]. planos: busto, corpo, mao, longe, lugar */
-const TOQUE=[1,'busto','rapaz'],MES=[1,'busto','mestre','vem'],CONTA=[[2,'busto','velho','chega'],[1,'mao','velho','conta'],[1,'corpo','velho','monte'],[1,'mao','velho','volta']];
+const TOQUE=[1,'busto','rapaz'],MES=[1,'busto','mestre','vem'],CONTA=[[2,'busto','velho','chega'],[1,'mao','velho','conta'],[1,'lugar','monte','monte'],[1,'mao','velho','volta']];
 const CENA={
  'C1-04':['rapaz',[1,'corpo','rapaz','aproxima'],[1,'toque','rapaz','toca'],[1,'busto','rapaz','ri']],
  'C1-05':['mestre',[1,'busto','mestre','segura']],'ordem-01':['mestre',MES,MES],
