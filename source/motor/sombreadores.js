@@ -1,3 +1,4 @@
+import {J} from './figura.js';
 // WGSL. O relevo da praia (alt, costa) existe também em lugares/praia.js: as duas versões têm de andar juntas.
 export const COMUM=/*wgsl*/`
 struct G{vp:mat4x4f,vpN:mat4x4f,vpP:mat4x4f,inv:mat4x4f,sh:mat4x4f,cam:vec4f,sol:vec4f,cSol:vec4f,cZen:vec4f,cHor:vec4f,cSom:vec4f,cReb:vec4f,nev:vec4f,ag1:vec4f,ag2:vec4f,par:vec4f,pos:vec4f,jit:vec4f,ext:vec4f}
@@ -94,7 +95,7 @@ struct V{@builtin(position) c:vec4f,@location(0) p:vec3f,@location(1) n:vec3f,@l
  let am=smoothstep(.02,.5,p.y-alt(p.x,p.z));if(i.m.y<=.0){col*=mix(.62,1.,am);}
  let mo=1.-smoothstep(.0,.35,p.y+.05);if(i.m.z>.5){col=mix(col,col*.55,mo);}
  col+=g.cSol.rgb*pow(1.-max(dot(n,v),0.),4.)*.05*s;
- if(i.m.y>0.){let u=-v;let h=ceuBase(normalize(vec3f(u.x,.03+u.y*.4,u.z)));let l=dot(normalize(i.n),g.sol.xyz)*.5+.5;let bx=select(i.m.y,mix(i.m.y,1.,.62*(1.-smoothstep(0.,330.,p.y))),i.m.y>.45);let q2=textureSampleLevel(ruido,amL,p.xy*vec2f(.10,.12)+p.zz*.31,0.);let q3=textureSampleLevel(ruido,amL,vec2f(p.x*.055,p.y*.004+p.z*.13),0.);let de=select(0.,1.,i.m.y<.30);let kk=i.k*mix(1.,.45+1.9*smoothstep(.40,.72,q2.g)+3.2*smoothstep(.66,.74,q3.g)*smoothstep(7.5,2.,p.y-3.),de);return vec4f(mix(kk*mix(g.cSom.rgb*1.1,g.cSol.rgb*.55,l),h,bx),1.);}
+ if(i.m.y>0.){let u=-v;let h=ceuBase(normalize(vec3f(u.x,.03+u.y*.4,u.z)));let l=dot(normalize(i.n),g.sol.xyz)*.5+.5;let bx=select(i.m.y,mix(i.m.y,1.,.62*(1.-smoothstep(0.,330.,p.y))),i.m.y>.45);let q2=textureSampleLevel(ruido,amL,p.xy*vec2f(.10,.12)+p.zz*.31,0.);let q3=textureSampleLevel(ruido,amL,vec2f(p.x*.055,p.y*.004+p.z*.13),0.);let de=select(0.,1.,i.m.y<.30);let kk=i.k*mix(1.,.45+1.9*smoothstep(.40,.72,q2.g)+3.2*smoothstep(.66,.74,q3.g)*smoothstep(7.5,2.,p.y-3.),de);let fun=mix(kk*mix(g.cSom.rgb*1.1,g.cSol.rgb*.55,l),h,bx);return vec4f(select(fun,neblina(fun,p),i.m.y<.30),1.);}
  return vec4f(neblina(col,p),1.);}
 `;
 export const FOLHA=/*wgsl*/`
@@ -138,18 +139,29 @@ export const FIG=/*wgsl*/`
 struct V{@builtin(position) c:vec4f,@location(0) p:vec3f,@location(1) n:vec3f,@location(2) r:vec3f,@location(3) @interpolate(flat) f:u32,@location(4) @interpolate(flat) m:f32,@location(5) @interpolate(flat) k:u32}
 const L:u32=56u;
 const PENAS=array<vec3f,6>(vec3f(.40,.030,.018),vec3f(.026,.042,.078),vec3f(.68,.40,.050),vec3f(.70,.65,.55),vec3f(.060,.150,.060),vec3f(.58,.17,.030));
-fn pele(p:vec3f,n:vec3f,w:f32,b:vec4u,f:u32)->array<vec3f,2>{let q=vec4f(p,1.);let z=vec4f(n,0.);let i=f*L+b.x*3u;let j=f*L+b.y*3u;
- let a0=ossos[i]*w+ossos[j]*(1.-w);let a1=ossos[i+1u]*w+ossos[j+1u]*(1.-w);let a2=ossos[i+2u]*w+ossos[j+2u]*(1.-w);
- return array<vec3f,2>(vec3f(dot(a0,q),dot(a1,q),dot(a2,q)),vec3f(dot(a0,z),dot(a1,z),dot(a2,z)));}
+const JU=array<vec3f,17>(${J.map(j=>`vec3f(${j.map(c=>c.toFixed(4))})`)});
+const PAI=array<u32,17>(0u,0u,1u,2u,3u,2u,5u,6u,2u,8u,9u,0u,11u,12u,0u,14u,15u);
+/* mistura as rotações em torno da junta, e não as posições: o cotovelo dobra sem afinar */
+fn pele(p:vec3f,n:vec3f,w:f32,b:vec4u,f:u32)->array<vec3f,2>{let i=f*L+b.x*3u;let j=f*L+b.y*3u;
+ let a0=ossos[i]*w+ossos[j]*(1.-w);let a1=ossos[i+1u]*w+ossos[j+1u]*(1.-w);let a2=ossos[i+2u]*w+ossos[j+2u]*(1.-w);let c=max(b.x,b.y);
+ if(b.x==b.y||w>.998||PAI[c]!=min(b.x,b.y)){let q=vec4f(p,1.);return array<vec3f,2>(vec3f(dot(a0,q),dot(a1,q),dot(a2,q)),vec3f(dot(a0.xyz,n),dot(a1.xyz,n),dot(a2.xyz,n)));}
+ let k=length(ossos[i].xyz);let o=vec4f(JU[c],1.);let d=p-o.xyz;var r0=a0.xyz/k;var r1=a1.xyz/k;var r2=a2.xyz/k;
+ for(var t=0;t<4;t++){let c0=cross(r1,r2);let c1=cross(r2,r0);let c2=cross(r0,r1);let e=1./max(dot(r0,c0),1e-3);r0=.5*(r0+c0*e);r1=.5*(r1+c1*e);r2=.5*(r2+c2*e);}
+ return array<vec3f,2>(vec3f(dot(a0,o),dot(a1,o),dot(a2,o))+k*vec3f(dot(r0,d),dot(r1,d),dot(r2,d)),vec3f(dot(r0,n),dot(r1,n),dot(r2,n)));}
+/* a manga do jogador faz bico onde os dedos a tomam */
+const PIN=vec3f(-.446,1.036,-.011);
+fn tenda(p:vec3f,f:u32)->vec3f{let u=ossos[f*L+52u].w-8.;if(u<=.02){return p;}let d=p-PIN;return p+vec3f(-.985,.0,.12)*(u*.040*exp(-dot(d,d)/.0011));}
 fn bo(d:f32)->f32{return smoothstep(-.007,.007,d);}
-@vertex fn vs(@location(0) p:vec3f,@location(1) n:vec4f,@location(2) b:vec4u,@builtin(instance_index) f:u32)->V{var o:V;let r=pele(p,n.xyz,n.w,b,f);o.p=r[0];o.n=r[1];o.r=p;if(b.x==7u||b.x==10u){o.r+=vec3f(select(-.476,.476,b.x==7u),.948,-.008);}o.f=f;o.k=b.w;o.m=f32(b.z);o.c=g.vp*vec4f(o.p,1.);return o;}
-@vertex fn vsS(@location(0) p:vec3f,@location(1) n:vec4f,@location(2) b:vec4u,@builtin(instance_index) f:u32)->@builtin(position) vec4f{return g.sh*vec4f(pele(p,n.xyz,n.w,b,f)[0],1.);}
+@vertex fn vs(@location(0) p:vec3f,@location(1) n:vec4f,@location(2) b:vec4u,@builtin(instance_index) f:u32)->V{var o:V;let r=pele(tenda(p,f),n.xyz,n.w,b,f);o.p=r[0];o.n=r[1];o.r=p;if(b.x==7u||b.x==10u){o.r+=vec3f(select(-.476,.476,b.x==7u),.948,-.008);}o.f=f;o.k=b.w;o.m=f32(b.z);o.c=g.vp*vec4f(o.p,1.);return o;}
+@vertex fn vsS(@location(0) p:vec3f,@location(1) n:vec4f,@location(2) b:vec4u,@builtin(instance_index) f:u32)->@builtin(position) vec4f{return g.sh*vec4f(pele(tenda(p,f),n.xyz,n.w,b,f)[0],1.);}
 @fragment fn fs(i:V)->@location(0) vec4f{let k=i.f*L+51u;let c0=ossos[k];let c1=ossos[k+1u];let c2=ossos[k+2u];let c3=ossos[k+3u];
  let p=i.p;var n=normalize(i.n);let v=normalize(g.cam.xyz-p);let r=i.r;let z=textureSample(ruido,amL,r.xy*1.1+vec2f(r.z*.9,c0.w*3.7));let y=textureSample(ruido,amL,r.xy*vec2f(5.,1.4)+r.z*3.);
  var alb=c0.rgb;var env=.30;var br=.10;var face=0.;var fos=1.;var met=vec3f(0.);let f=i.f;var m=i.m;if(c2.w>.5&&r.y>1.2&&r.y<1.56&&abs(r.x)<.3&&(m<.5||(m>1.5&&m<2.5))){let gola=1.444+.018*sin(atan2(r.z+.02,r.x)*2.+1.6);m=select(2.,0.,r.y>gola);}
  /* ofiício: 5 mestre, 6 homem de armas, 7 remador, 8 jogador */
  let ofi=c1.w;let la0=abs(r.x);let bs=select(0.,dot(vec2f(la0-.172,r.y-1.385),vec2f(.571,-.820)),la0>.17&&r.y<1.42);
  if(ofi>6.5&&ofi<7.5){if((m>1.5&&m<2.5&&(bs>.285||(r.z>.0&&r.y>1.315+la0*1.7&&r.y<1.5&&la0<.09)))||(m>2.5&&m<3.5&&r.y<.455)||(m>3.5&&m<4.5)){m=0.;}}
+ /* o aço é recortado pela forma, não pela malha */
+ var bor=0.;if(ofi>5.5&&ofi<6.5&&((m>1.5&&m<2.5)||(m>8.5&&m<9.5))&&r.y>.5&&r.y<1.50){let q6=pow(la0/.150,2.6)+pow(abs(r.y-1.240)/.176,2.6);m=select(2.,9.,(q6<1.&&r.y>1.075)||(r.y<1.082&&r.y>.915&&la0<.235));bor=smoothstep(.86,.90,q6)*step(1.082,r.y);}
  /* linha do cabelo traçada na superfície, não na malha */
  if(m<1.5&&r.y>1.536&&c3.w>.5){let fio2=textureSampleLevel(ruido,amL,vec2f(atan2(r.z,r.x)*2.6,.3),0.).g;let li=select(1.537+max(0.,r.z+.012)*1.1,1.594+max(0.,r.z-.02)*.42,c3.w<1.5)+(fio2-.5)*.003;m=select(0.,1.,r.y>li);}
  if(m<.5){alb*=.90+.20*z.r;/* pintura do corpo: só massas de vermelho e preto, de borda firme e desigual, com pele à mostra entre elas */
@@ -171,16 +183,23 @@ fn bo(d:f32)->f32{return smoothstep(-.007,.007,d);}
   if(t<4.5&&t>.5){let ba=step(.17,la0)*(1.-smoothstep(.010,.012,abs(bs-.128)));let jo=step(r.y,.6)*step(.4,q3)*(1.-smoothstep(.009,.011,abs(r.y-.428)));let fa=max(ba,jo);alb=mix(alb,mix(vec3f(.60,.53,.40),vec3f(.42,.075,.04),step(.5,fract(r.z*38.))),fa);}
   /* rosto: órbita, base do nariz e boca em sombra curta; o resto é a luz nos planos */
   face=smoothstep(.0,.040,r.z)*smoothstep(1.475,1.505,r.y)*(1.-smoothstep(1.625,1.65,r.y))*(1.-smoothstep(.06,.085,abs(r.x)));let ax=abs(r.x);
-  let orb=exp(-qd((ax-.0285)/.0175)-qd((r.y-1.5835)/.0085));let fen=exp(-qd((ax-.0290)/.0125)-qd((r.y-1.5805+ax*.03)/.0030));let boc=exp(-qd(r.x/.0185)-qd((r.y-1.5266)/.0026));let nar=exp(-qd(r.x/.0125)-qd((r.y-1.5455)/.0042));let lab=exp(-qd(r.x/.017)-qd((r.y-1.5262)/.0095));
-  alb*=mix(vec3f(1.),vec3f(1.02,.86,.84),lab*face);alb*=1.-face*clamp(.42*orb+.62*fen+.52*boc+.34*nar,0.,.82);br=.05*(1.-bac)*(1.-cp*.8);env=.24;fos=1.-.85*cp;alb*=1.-.35*bac*cp;
-  let k3=f*L+12u;let nl=normalize(vec3f(r.x*1.1,(r.y-1.55)*.75,r.z+.05));n=normalize(mix(n,normalize(vec3f(dot(ossos[k3].xyz,nl),dot(ossos[k3+1u].xyz,nl),dot(ossos[k3+2u].xyz,nl))),face*.18));}
- else if(m<1.5){let fi=textureSampleLevel(ruido,amL,vec2f(atan2(r.z,r.x)*2.2,r.y*.9),0.);let gris=step(.08,c1.r);alb=mix(c1.rgb*(.86+.28*fi.g),c1.rgb*mix(.42,1.,smoothstep(.18,.62,fi.g+(z.g-.5)*.4)),gris);n=normalize(n+vec3f(fi.b-.5,0.,fi.a-.5)*.5);br=.0;env=.25;}
+  /* olho de pálpebra baixa: um traço em arco e o vinco acima dele; sobrancelha, sopro do nariz e boca serena */
+  let xo=(ax-.0292)/.0135;let yo=1.5792+.0030*(1.-xo*xo);let den=1.-smoothstep(.85,1.15,abs(xo));let orb=exp(-qd((ax-.0285)/.0185)-qd((r.y-1.5865)/.0085));let fen=den*exp(-qd((r.y-yo)/.0017));let vin=den*exp(-qd((r.y-yo-.0068)/.0013));
+  let xs=(ax-.0300)/.0190;let sob=(1.-smoothstep(.75,1.1,abs(xs)))*exp(-qd((r.y-1.5985-.0035*(1.-xs*xs))/.0026));let xb=r.x/.0195;let ris0=select(.0006,.0058,fract(c3.w)>.2);let boc=(1.-smoothstep(.75,1.05,abs(xb)))*exp(-qd((r.y-1.5262-ris0*xb*xb)/.0015));let nar=exp(-qd(r.x/.0115)-qd((r.y-1.5450)/.0036));let lab=(1.-smoothstep(.5,1.05,abs(xb)))*exp(-qd((r.y-1.5262)/.0068));
+  var vel=0.;if(c1.r>.2){let nl0=ax-.017-(1.5520-r.y)*.62;vel=(1.-smoothstep(.0,.0030,abs(nl0)))*smoothstep(1.518,1.526,r.y)*(1.-smoothstep(1.546,1.553,r.y))*.55+(1.-smoothstep(.035,.05,ax))*(exp(-qd((r.y-1.6130-.002*cos(ax*70.))/.0012))+exp(-qd((r.y-1.6225-.002*cos(ax*70.))/.0012)))*.45+exp(-qd((ax-.030)/.013)-qd((r.y-1.5690)/.0022))*.35;}
+  alb=mix(alb,alb*vec3f(1.06,.80,.76),lab*face*.8);alb=mix(alb,c1.rgb*.8+alb*.12,sob*face*.62);alb*=1.-face*clamp(.17*orb+.74*fen+.24*vin+.50*boc+.30*nar+.55*vel,0.,.82);br=.05*(1.-bac)*(1.-cp*.8);env=.24;fos=1.-.85*cp;alb*=1.-.35*bac*cp;
+  let k3=f*L+12u;let nl=normalize(vec3f(r.x*1.1,(r.y-1.55)*.75,r.z+.05));n=normalize(mix(n,normalize(vec3f(dot(ossos[k3].xyz,nl),dot(ossos[k3+1u].xyz,nl),dot(ossos[k3+2u].xyz,nl))),face*.42));}
+ else if(m<1.5){let fi=textureSampleLevel(ruido,amL,vec2f(atan2(r.z,r.x)*2.2,r.y*.9),0.);let gris=step(.08,c1.r);alb=mix(c1.rgb*(.86+.28*fi.g),c1.rgb*mix(.42,1.,smoothstep(.18,.62,fi.g+(z.g-.5)*.4)),gris);if(r.y<1.60&&r.z>.0){let bb=smoothstep(1.538,1.556,r.y+(fi.g-.5)*.026-abs(r.x)*.26);let bo2=exp(-qd(r.x/.020)-qd((r.y-1.5255-select(0.,.0060,fract(c3.w)>.2)*qd(r.x/.0195))/.0045));alb=mix(alb,c0.rgb*.82,max(bb*.9,bo2*.55));}n=normalize(n+vec3f(fi.b-.5,0.,fi.a-.5)*.5);br=.0;env=.25;}
  else if(m<2.5){alb=c2.rgb*(.80+.40*z.r);n=normalize(n+vec3f(y.b-.5,(z.r-.5)*.3,y.a-.5)*.55);env=.22;br=.03;let linho=vec3f(.70,.66,.58)*(.86+.28*z.r);
   if(ofi>4.5&&ofi<5.5){/* gibão acolchoado, mangas golpeadas que deixam sair a camisa */
    let cos0=(1.-smoothstep(.0015,.0035,abs(fract(la0*17.+.5)-.5)/17.))*step(1.0,r.y)*step(bs,.001);alb*=1.-.45*cos0;let ab=step(.0,r.z)*step(1.02,r.y)*step(r.y,1.43);alb=mix(alb,alb*.25,ab*(1.-smoothstep(.003,.006,la0)));alb=mix(alb,vec3f(.62,.47,.20),ab*(1.-smoothstep(.0045,.0065,length(vec2f(la0,(fract(r.y*24.)-.5)/24.)))));
    let an=atan2(r.z+.022,(la0-.172-bs*.571)*.82+(r.y-1.385+bs*.82)*.571);let go=step(.055,bs)*step(bs,.185)*smoothstep(.30,.42,abs(fract(an*1.11)-.5))*step(.12,abs(fract(bs*7.7)-.5)+.12);alb=mix(alb,linho,go);if(bs>.462||r.y>1.432){alb=linho;}}
   else if(ofi<6.5&&ofi>5.5){/* saio de lã sob o aço, saia de couro em tiras */if(r.y<.94&&la0<.24){alb=vec3f(.150,.085,.048)*(.8+.4*z.r)*(1.-.55*(1.-smoothstep(.02,.07,abs(fract(atan2(r.z,r.x)*3.6)-.5))));}}
   else if(ofi<7.5&&ofi>6.5){/* camisa gasta, faixa na cintura */alb*=.82+.30*smoothstep(.35,.65,z.g);let fx=abs(r.y-1.005+.010*sin(r.x*14.))-.027;if(fx<0.&&la0<.21){alb=mix(vec3f(.36,.055,.035),vec3f(.10,.13,.20),step(.5,fract(c0.w*5.7)))*(.72+.5*y.r);}if(bs>.262){alb*=.70;}}
+  else if(ofi>7.5){/* camisa de linho: punho franzido, costura do ombro e o vinco do puxão */
+   let an=atan2(r.z+.022,(la0-.172-bs*.571)*.82+(r.y-1.385+bs*.82)*.571);let e0=vec3f(-sin(an)*.82*sign(r.x),-sin(an)*.571,cos(an));let fr=smoothstep(.36,.455,bs)*(1.-step(.462,bs));let on=sin(an*15.+sin(bs*31.)*.8);
+   n=normalize(n+e0*cos(an*15.+sin(bs*31.)*.8)*fr*.42);alb*=1.-.30*fr*smoothstep(.1,.95,-on);alb*=1.-.42*(1.-smoothstep(.0012,.0030,abs(bs-.463)))-.28*(1.-smoothstep(.0008,.0022,abs(bs-.492)));if(bs>.463){alb*=1.05;}
+   let u=ofi-8.;if(u>.02&&r.x<0.){let d=r-PIN;let q=vec2f(dot(d,vec3f(.571,.820,0.)),d.z);let ra=length(q);let vi=sin(atan2(q.y,q.x)*7.+1.)*exp(-ra*ra/.0042)*smoothstep(.004,.02,ra)*u;n=normalize(n+vec3f(vi*.3,vi*.25,vi*.5));alb*=1.-.26*max(0.,-vi);}}
   if(c2.w>.5&&ofi!=7.&&abs(r.y-1.0+.012*sin(r.x*20.))<.014&&la0<.21){alb=vec3f(.06,.04,.03);if(la0<.018&&r.z>0.){alb=vec3f(.52,.40,.18);}}}
  else if(m<3.5){alb=c3.rgb*(.8+.4*z.r);br=.03;}
  else if(m<4.5){alb=vec3f(.075,.050,.036)*(.8+.4*z.r);br=.14;}
@@ -188,7 +207,7 @@ fn bo(d:f32)->f32{return smoothstep(-.007,.007,d);}
  else if(m<6.5){let h=fract(c0.w*9.1);alb=select(select(mix(vec3f(.075,.095,.12),vec3f(.24,.055,.035),step(.55,h)),vec3f(.21,.022,.020),ofi<5.5),vec3f(.052,.060,.085),i.k==1u)*(.82+.36*z.r);n=normalize(n+vec3f(y.b-.5,0.,y.a-.5)*.4);br=.03;}
  else if(m<7.5){/* algodão cru, fiado à mão; barra tingida de urucum */alb=vec3f(.66,.585,.445)*(.80+.40*y.r)*(.92+.16*z.r);if(i.k==1u&&abs(r.y-.715)<.017){alb=vec3f(.44,.085,.045);}if(i.k==0u){alb=mix(vec3f(.58,.50,.37),vec3f(.42,.075,.040),step(.5,fract(atan2(r.x,r.z)*3.5)));}env=.26;br=.02;}
  else if(m<8.5){let pl=u32(fract(c0.w*7.31)*4.);let id=array<u32,24>(0u,3u,0u,1u,0u,3u, 2u,1u,3u,1u,4u,2u, 0u,1u,5u,3u,1u,0u, 3u,1u,0u,3u,1u,1u)[pl*6u+min(i.k,5u)];let fio=textureSampleLevel(ruido,amL,vec2f(atan2(r.x,r.z)*9.,r.y*3.),0.).g;alb=PENAS[id]*(.60+.50*fio)*(.80+.20*f32(i.k!=1u));env=.24;br=.05;}
- else if(m<9.5){/* aço polido à mão: o céu e a areia fazem a cor */let e0=normalize(reflect(-v,normalize(n+vec3f(z.b-.5,0.,z.a-.5)*.25)));alb=vec3f(.105,.110,.115);br=.9;env=.12;fos=0.;met=mix(g.cReb.rgb*.20,ceuBase(e0)*.30,smoothstep(-.25,.45,e0.y))*(.50+.45*z.r);}
+ else if(m<9.5){/* aço polido à mão: o céu e a areia fazem a cor */let e0=normalize(reflect(-v,normalize(n+vec3f(z.b-.5,0.,z.a-.5)*.25)));alb=vec3f(.105,.110,.115);br=.9;env=.12;fos=0.;alb*=1.-.6*bor;met=(1.-.55*bor)*mix(g.cReb.rgb*.20,ceuBase(e0)*.30,smoothstep(-.25,.45,e0.y))*(.50+.45*z.r);}
  else{alb=PENAS[(array<u32,3>(3u,1u,0u))[min(i.k,2u)]]*vec3f(1.05);br=.35;}
  let s=sombra(p,n,hash(i.c.xy+fract(g.jit.z)*61.))*(1.-face*.18);var col=luz(alb,n,s*g.ag2.w,env)+met;
  /* terminador quente na pele e contorno de céu */

@@ -3,7 +3,7 @@ import {cone,elip,esculpe} from './escultura.js';import {trajes,aco,capelo} from
 export const OSSOS=17,PEL=0,ESP=1,PEI=2,PES=3,CAB=4,BE=5,AE=6,ME=7,BD=8,AD=9,MD=10,CE=11,JE=12,TE=13,CD=14,JD=15,TD=16;
 export const PELE=0,CABELO=1,PANO=2,CALCA=3,COURO=4,OSSO=5,GORRO=6;
 /* articulações em repouso, metros; a figura olha para +z e tem a esquerda em +x */
-const J=[[0,.93,0],[0,1.04,-.008],[0,1.2,-.018],[0,1.425,-.022],[0,1.5,-.008],
+export const J=[[0,.93,0],[0,1.04,-.008],[0,1.2,-.018],[0,1.425,-.022],[0,1.5,-.008],
  [.172,1.385,-.022],[.334,1.152,-.024],[.476,.948,-.008],[-.172,1.385,-.022],[-.334,1.152,-.024],[-.476,.948,-.008],
  [.09,.905,0],[.106,.49,.012],[.112,.082,-.02],[-.09,.905,0],[-.106,.49,.012],[-.112,.082,-.02]];
 const L_BRA=Math.hypot(.162,.233,.002),L_ANT=Math.hypot(.142,.204,.016),L_COX=Math.hypot(.016,.415,.012),L_PER=Math.hypot(.006,.408,.032);
@@ -43,7 +43,7 @@ const cabeca=(tipo)=>{const v=[elip([0,1.606,-.010],[.0705,.084,.089],PELE,CAB,.
  elip([.040,1.560,.047],[.022,.017,.024],PELE,CAB,.018),elip([-.040,1.560,.047],[.022,.017,.024],PELE,CAB,.018),
  cone([-.0155,1.5325,.0700],[.0155,1.5325,.0700],.0062,.0062,PELE,CAB,.010),cone([-.0135,1.5205,.0690],[.0135,1.5205,.0690],.0066,.0066,PELE,CAB,.010),
  elip([.0690,1.566,-.006],[.0075,.024,.015],PELE,CAB,.01),elip([-.0690,1.566,-.006],[.0075,.024,.015],PELE,CAB,.01),cone([0,1.495,-.016],[0,1.44,-.026],.043,.047,PELE,PES,.035)];
- for(const s of[1,-1])v.push({...elip([.0285*s,1.581,.0905],[.0205,.0105,.0190],PELE,CAB,.012),sub:1});v.push({...cone([-.017,1.5265,.0835],[.017,1.5265,.0835],.0030,.0030,PELE,CAB,.006),sub:1});
+ for(const s of[1,-1])v.push({...elip([.0290*s,1.5805,.0890],[.0200,.0110,.0145],PELE,CAB,.014),sub:1});v.push({...cone([-.017,1.5265,.0835],[.017,1.5265,.0835],.0030,.0030,PELE,CAB,.006),sub:1});
  const cab=(lim,ex,cx=.0065)=>({t:'f',m:CABELO,o:CAB,k:.008,pri:.003,min:[-.1,1.42,-.12],max:[.1,1.71,.1],f:(x,y,z)=>{const a=[.072+cx,.086+cx,.09+cx],px=x,py=y-1.602,pz=z+.008,k0=Math.hypot(px/a[0],py/a[1],pz/a[2]),k1=Math.hypot(px/a[0]**2,py/a[1]**2,pz/a[2]**2);return Math.max(k0*(k0-1)/Math.max(k1,1e-5),lim(x,y,z)+.0045*Math.sin(Math.atan2(z,x)*17)*Math.sin(x*110+z*70))}});
  if(tipo==='terra')v.push(cab((x,y,z)=>1.592+Math.max(0,z-.02)*.42-y,.0016));
  else{v.push(cab((x,y,z)=>1.535+Math.max(0,z+.012)*1.1-y,.002,.015));
@@ -53,10 +53,10 @@ const cabeca=(tipo)=>{const v=[elip([0,1.606,-.010],[.0705,.084,.089],PELE,CAB,.
  return v};
 /* mão esquerda, do punho para baixo (-y), palma para -x, polegar para +z */
 const mao=(pose)=>{const v=[],zs=[.029,.0095,-.0095,-.027],cp=[[.041,.026,.021],[.045,.029,.022],[.041,.026,.021],[.033,.02,.018]];
- const cur={solta:[[.18,.3,.2],[.26,.38,.25],[.34,.45,.3],[.42,.5,.35]],aponta:[[.02,.04,.03],[1.25,1.5,.9],[1.35,1.55,.9],[1.4,1.5,.9]],pinca:[[.62,.75,.35],[.5,.62,.4],[.42,.55,.35],[.35,.5,.3]]}[pose];
+ const cur={solta:[[.18,.3,.2],[.26,.38,.25],[.34,.45,.3],[.42,.5,.35]],aponta:[[.02,.04,.03],[1.25,1.5,.9],[1.35,1.55,.9],[1.4,1.5,.9]],pinca:[[.66,.80,.38],[1.00,1.20,.65],[1.16,1.36,.75],[1.22,1.42,.75]],fecha:[[1.05,1.45,.85],[1.10,1.48,.85],[1.14,1.50,.85],[1.18,1.50,.85]]}[pose];
  v.push(cone([0,.018,0],[0,-.03,0],.0235,.026,PELE,ME,.02));
  zs.forEach((z,i)=>{v.push(cone([0,-.022,z*.62],[0,-.088+i*.003,z],.0145,.0108,PELE,ME,.014));let x=0,y=-.088+i*.003,a=0;cp[i].forEach((c,j)=>{a+=cur[i][j];const X=x-Math.sin(a)*c,Y=y-Math.cos(a)*c;v.push(cone([x,y,z],[X,Y,z*(1-.0*j)],.0096-j*.0009,.0088-j*.0011,PELE,ME,.004));x=X;y=Y})});
- const pol={solta:[[-.006,-.022,.02],[-.014,-.05,.043],[-.02,-.079,.052],[-.026,-.099,.05]],aponta:[[-.006,-.022,.02],[-.018,-.05,.036],[-.032,-.076,.03],[-.038,-.094,.018]],pinca:[[-.006,-.022,.02],[-.026,-.048,.04],[-.046,-.074,.042],[-.058,-.098,.036]]}[pose];
+ const pol={solta:[[-.006,-.022,.02],[-.014,-.05,.043],[-.02,-.079,.052],[-.026,-.099,.05]],aponta:[[-.006,-.022,.02],[-.018,-.05,.036],[-.032,-.076,.03],[-.038,-.094,.018]],pinca:[[-.006,-.022,.02],[-.026,-.048,.04],[-.046,-.074,.042],[-.058,-.098,.036]],fecha:[[-.006,-.022,.02],[-.028,-.044,.036],[-.050,-.062,.026],[-.058,-.074,.006]]}[pose];
  v.push(cone(pol[0],pol[1],.0155,.0125,PELE,ME,.014),cone(pol[1],pol[2],.0118,.0102,PELE,ME,.005),cone(pol[2],pol[3],.0102,.0085,PELE,ME,.004));return v};
 
 const seg=(p,a,b)=>{const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],px=p[0]-a[0],py=p[1]-a[1],pz=p[2]-a[2],h=Math.min(1,Math.max(0,(px*ux+py*uy+pz*uz)/(ux*ux+uy*uy+uz*uz)));return Math.hypot(px-ux*h,py-uy*h,pz-uz*h)};
@@ -69,9 +69,9 @@ export const malhas=()=>{const M={};
  const corpo=(n,g,vest,passo,bar,ex)=>{const v=[...tronco(g,vest,bar),...membros(g,vest)];if(vest)v.push(saia());if(ex)v.push(...aco());M[n]=pesos(esculpe(v,passo,(x,y,z)=>-y))};
  corpo('homem',1,0,.0135,.002);corpo('homemL',1,0,.022,.002);corpo('velho',.9,0,.0135,.006);corpo('vestido',1,1,.0145,.006);corpo('vestidoL',1,1,.025,.006);corpo('armado',1,1,.0145,.006,1);
  for(const t of['terra','cabelo','gorro','barba','ferro'])M['c_'+t]=pesos(esculpe(cabeca(t),.0056),CAB);
- for(const t of['solta','aponta','pinca']){const m=esculpe(mao(t),.0034);M['e_'+t]=pesos(m,ME);const d={p:m.p.map((c,i)=>i%3?c:-c),n:m.n.map((c,i)=>i%3?c:-c),i:[],mat:m.mat};for(let i=0;i<m.i.length;i+=3)d.i.push(m.i[i],m.i[i+2],m.i[i+1]);M['d_'+t]=pesos(d,MD)}
+ for(const t of['solta','aponta','pinca','fecha']){const m=esculpe(mao(t),.0034);M['e_'+t]=pesos(m,ME);const d={p:m.p.map((c,i)=>i%3?c:-c),n:m.n.map((c,i)=>i%3?c:-c),i:[],mat:m.mat};for(let i=0;i<m.i.length;i+=3)d.i.push(m.i[i],m.i[i+2],m.i[i+1]);M['d_'+t]=pesos(d,MD)}
  M.osso=pesos(esculpe([cone([0,1.5130,.074],[0,1.4960,.0885],.0036,.0021,OSSO,CAB,.004)],.0016),CAB);
- return Object.assign(M,trajes())};
+ return Object.assign(M,trajes(M))};
 
 /* ---------- esqueleto ---------- */
 const v3=()=>new Float64Array(3);

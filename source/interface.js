@@ -1,32 +1,35 @@
 // Texto, verbos, escolhas, mapa e caderno. Serve ao 3D e ao modo texto com o mesmo percurso.
-import * as H from './historia.js';import {rosa,MAO,ROM,NOS as N,ROTA as V,atlantico,terra,linha,leguas} from './carta.js';
+import * as H from './historia.js';import {rosa,MAO,ROM,NOS as N,ROTA as V,atlantico,terra,linha,leguas} from './carta.js';import {roteiro,veste,NOME} from './conversa.js';
 const $=i=>document.getElementById(i),TECLA={Olhar:'o',Ouvir:'u',Falar:'v',Apontar:'p',Dar:'r',Pegar:'g',Fazer:'f',Esperar:'t',Dormir:'n'};
-export const criaInterface=(cb)=>{const U={fila:[],tresD:false,ops:[],verbo:null,alvo:null,aberto:false};const CH='vera-cruz-3d-1';let teclas={},rel=0;
+export const criaInterface=(cb)=>{const U={fila:[],tresD:false,ops:[],verbo:null,alvo:null,aberto:false,face:null,dito:''};const CH='vera-cruz-3d-1';let teclas={},rel=0;
  const salva=()=>{try{localStorage.setItem(CH,JSON.stringify(H.S))}catch{}};U.salvo=()=>{try{const g=JSON.parse(localStorage.getItem(CH));return g&&H.L[g.at]&&g.log.length?g:null}catch{return null}};U.apaga=()=>{try{localStorage.removeItem(CH)}catch{}};
  const pars=b=>b.flatMap(l=>l.c==='nota'?[{h:`<p>${l.h}</p>`,c:'nota'}]:l.h.split(/(?=<p>)/).filter(Boolean).map(h=>({h,c:l.c})));
  const capit=l=>{const p=l[0];if(p&&p.c!=='nota'&&/^<p>\p{L}/u.test(p.h))p.h=p.h.replace('<p>','<p class="capit">');return l};
- U.recebe=(b,novo)=>{const l=pars(b);U.fila.push(...(novo?capit(l):l));U.verbo=null;if(U.tresD)proximo();else tudo()};
+ U.recebe=(b,novo)=>{const l=pars(b);U.verbo=null;if(U.tresD){for(const p of novo?capit(l):l){const cap=p.h.startsWith('<p class'),r=p.c==='nota'?[{h:p.h.slice(3,-4)}]:roteiro(p.h.replace(/^<p[^>]*>|<\/p>$/g,''));r.forEach((t,i)=>U.fila.push({...t,c:p.c,cap:cap&&!i}))}proximo()}else{U.fila.push(...(novo?capit(l):l));tudo()}};
  const cab=()=>{$('lugar').textContent=H.nomeLugar(H.S.at);$('quando').textContent=[H.S.data,H.S.turno].filter(Boolean).join(', ');document.body.dataset.luz=H.S.luz};
- /* 3D: um parágrafo por vez, no ritmo do jogador */
- const proximo=()=>{const p=U.fila.shift();if(!p){$('texto').classList.add('lido');opcoes();return}$('texto').classList.remove('lido');$('texto').innerHTML=`<div class="${p.c==='nota'?'nota':''}">${p.h}</div>`;U.lendo=true;$('opcoes').innerHTML=U.fila.length||1?`<button class="segue" id="segue">${MAO}${U.fila.length?'Continuar':'Seguir'} <kbd>E</kbd></button>`:'';$('segue').onclick=avanca;teclas={e:avanca,enter:avanca,' ':avanca};cb.paragrafo&&cb.paragrafo(p.h.replace('<p class="capit">','<p>'));painel()};
+ /* 3D: um trecho por vez, no ritmo do jogador. A narração vem na cartela; a fala, numa fita que sai da boca de quem fala */
+ const CL=document.body.classList,dito=t=>{U.dito='';$('dito').textContent=t};
+ const mostra=p=>{const T=$('texto');T.className=p.f?'fala':'';T.innerHTML=p.f?`<b class="so">${NOME[p.quem]||''}</b><p>${veste(p.h)}</p>`:`<div class="${p.c==='nota'?'nota':''}"><p${p.cap?' class="capit"':''}>${p.h}</p></div>`};
+ const proximo=()=>{const p=U.fila.shift(),T=$('texto');CL.remove('pergunta');if(!p){if(!H.S.q){T.className='lido';dito('');if(U.face)cb.encara(U.face);else cb.fim&&cb.fim()}opcoes();return}
+  if(p.quem&&p.quem!==U.face)U.face=null;if(U.dito)dito(U.dito);else dito('');mostra(p);U.lendo=true;$('opcoes').innerHTML=`<button class="segue" id="segue">${MAO}${U.fila.length?'Continuar':'Seguir'} <kbd>E</kbd></button>`;$('segue').onclick=avanca;teclas={e:avanca,enter:avanca,' ':avanca};cb.trecho&&cb.trecho(p);painel()};
  const avanca=()=>{U.lendo=false;proximo()};U.avanca=avanca;
- const tudo=()=>{const n=U.fila.length;$('texto').classList.remove('lido');const L=capit(pars(H.S.log));$('texto').innerHTML=L.map((p,i)=>`<div class="${p.c==='nota'?'nota':''} ${i<L.length-n?'antes':''}" data-i="${i}">${p.h}</div>`).join('');U.fila=[];U.lendo=false;opcoes();const e=$('texto').querySelector(`[data-i="${L.length-n}"]`);if(e&&n<L.length)scrollTo({top:e.getBoundingClientRect().top+scrollY-120,behavior:U.calmo?'auto':'smooth'});else scrollTo(0,0)};
+ const tudo=()=>{const n=U.fila.length;CL.remove('pergunta');dito('');$('texto').className='';const L=capit(pars(H.S.log));$('texto').innerHTML=L.map((p,i)=>`<div class="${p.c==='nota'?'nota':''} ${i<L.length-n?'antes':''}" data-i="${i}">${p.h}</div>`).join('');U.fila=[];U.lendo=false;opcoes();const e=$('texto').querySelector(`[data-i="${L.length-n}"]`);if(e&&n<L.length)scrollTo({top:e.getBoundingClientRect().top+scrollY-120,behavior:U.calmo?'auto':'smooth'});else scrollTo(0,0)};
  const faz=(fn)=>{const at=H.S.at,b=fn();salva();if(H.S.at!==at){cab();cb.muda&&cb.muda(at,H.S.at);if(!U.tresD)U.fila=[]}else cab();cb.depois&&cb.depois();U.recebe(H.S.at!==at?H.S.log:b,H.S.at!==at)};
  U.faz=faz;
- const li=(o,fn,n)=>{if(o.nao)return`<div class="op nao"><i aria-hidden="true">·</i><span>${o.t}<em>${o.nao}</em></span></div>`;teclas[n]=()=>fn(o);return`<button class="op${o.visto?' visto':''}" data-n="${n}" aria-keyshortcuts="${n}"><i aria-hidden="true">${ROM[n]||n}</i><span>${o.t}</span></button>`};
+ const li=(o,fn,n)=>{if(o.nao)return`<div class="op nao"><i aria-hidden="true">·</i><span>${o.t}<em>${o.nao}</em></span></div>`;teclas[n]=()=>fn(o);return`<button class="op${o.visto?' visto':''}" data-n="${n}" aria-keyshortcuts="${n}"><i aria-hidden="true">${U.tresD?n:ROM[n]||n}</i><span>${o.t}</span></button>`};
  const liga=()=>$('opcoes').querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>teclas[b.dataset.n]());
  const opcoes=()=>{teclas={};U.lendo=false;const A=$('opcoes');cab();painel();if(H.S.fim){A.innerHTML=`<p class="fimt">${resumo()}</p><button class="segue" id="segue">${MAO}Voltar ao início</button>`;$('segue').onclick=()=>{U.apaga();location.reload()};return}
   if(H.S.q){const o=H.Q[H.S.q]();if(o.pede){A.innerHTML='<form id="fn"><label for="nome">Como você se chama?</label><input id="nome" maxlength="24" autocomplete="off" required><button class="segue">Dizer o nome</button></form>';$('fn').onsubmit=e=>{e.preventDefault();const n=$('nome').value.trim();if(n)faz(()=>H.nomeia(n))};$('nome').focus();return}
-   let k=0;A.innerHTML=`<div class="escolha">${o.map(x=>li(x,y=>{cb.escolha&&cb.escolha(H.S.q,o.indexOf(y));faz(()=>H.escolhe(y))},++k)).join('')}</div>`;liga();return}
-  const vs=H.L[H.S.at].verbos(),sa=H.L[H.S.at].saidas();let h='<div class="verbos">';
+   let k=0;U.face=null;if(U.tresD){CL.add('pergunta');cb.pergunta&&cb.pergunta()}A.innerHTML=`<div class="escolha">${o.map(x=>li(x,y=>{cb.escolha&&cb.escolha(H.S.q,o.indexOf(y));U.dito=/^“/.test(y.t)?y.t:'';faz(()=>H.escolhe(y))},++k)).join('')}</div>`;liga();return}
+  const cara=U.tresD&&U.face,vs=cara?H.L[H.S.at].verbos().filter(v=>v[0]!=='Esperar').map(v=>v[0]==='Olhar'?['Olhar',()=>v[1].find(o=>o.t===H.x('C1-06')).do()]:v):H.L[H.S.at].verbos(),sa=H.L[H.S.at].saidas();let h='<div class="verbos">';
   vs.forEach(([v,x])=>{const t=TECLA[v]||v[0].toLowerCase(),f=()=>{if(typeof x==='function')faz(()=>H.agir(x));else{U.verbo=U.verbo===v?null:v;opcoes()}};teclas[t]=f;h+=`<button data-n="${t}" ${typeof x!=='function'?`aria-expanded="${U.verbo===v}"`:''}>${v}<kbd>${t.toUpperCase()}</kbd></button>`});
-  teclas.c=()=>{U.verbo=U.verbo==='Caminhos'?null:'Caminhos';opcoes()};if(U.tresD)h+=`<button data-n="c" aria-expanded="${U.verbo==='Caminhos'}">Caminhos<kbd>C</kbd></button>`;h+='</div>';let k=0;const ab=vs.find(v=>v[0]===U.verbo);
+  if(cara){teclas.x=()=>U.afasta();h+='<button data-n="x">Afastar-se<kbd>X</kbd></button>'}else{teclas.c=()=>{U.verbo=U.verbo==='Caminhos'?null:'Caminhos';opcoes()};if(U.tresD)h+=`<button data-n="c" aria-expanded="${U.verbo==='Caminhos'}">Caminhos<kbd>C</kbd></button>`}h+='</div>';let k=0;const ab=vs.find(v=>v[0]===U.verbo);
   if(ab&&typeof ab[1]!=='function')h+='<div class="lista">'+ab[1].map(o=>li(o,y=>faz(()=>H.agir(()=>y.do())),++k)).join('')+'</div>';
-  if(!U.tresD||U.verbo==='Caminhos')h+=`<div class="lista">${U.tresD?'':'<h2>Caminhos</h2>'}${sa.map(o=>li(o,y=>faz(()=>H.sai(y)),o.nao?0:++k)).join('')}</div>`;
+  if(!U.tresD||U.verbo==='Caminhos'&&!cara)h+=`<div class="lista">${U.tresD?'':'<h2>Caminhos</h2>'}${sa.map(o=>li(o,y=>faz(()=>H.sai(y)),o.nao?0:++k)).join('')}</div>`;
   A.innerHTML=h;liga();mira(U.alvo,1)};
- U.opcoes=opcoes;
+ U.opcoes=opcoes;U.encara=q=>{U.face=q;U.verbo=null;cb.encara(q);opcoes()};U.afasta=()=>{if(!U.face)return;U.face=null;U.verbo=null;cb.fim&&cb.fim();opcoes()};
  /* gesto a partir do que está no centro da visão */
- const mira=(a,forca)=>{if(a===U.alvo&&!forca)return;U.alvo=a;const M=$('mira');if(!a||U.lendo||H.S.q||H.S.fim){M.innerHTML='';delete teclas.e;return}const o=cb.gestos(a);if(!o.length){M.innerHTML='';delete teclas.e;return}
+ const mira=(a,forca)=>{if(a===U.alvo&&!forca)return;U.alvo=a;const M=$('mira');if(!a||U.lendo||U.face||H.S.q||H.S.fim){M.innerHTML='';delete teclas.e;return}const o=cb.gestos(a);if(!o.length){M.innerHTML='';delete teclas.e;return}
   M.innerHTML=`<b>${a.nome()}</b>`+o.map((g,i)=>`<span><kbd>${i?g.k.toUpperCase():'E'}</kbd> ${g.v}${g.nao?`: <em>${g.nao}</em>`:''}</span>`).join('');o.forEach((g,i)=>{if(!g.nao){if(!i)teclas.e=g.f;else teclas['x'+g.k]=g.f}});U.gestos=o};
  U.mira=a=>mira(a);
  /* teclado */
@@ -54,4 +57,4 @@ export const criaInterface=(cb)=>{const U={fila:[],tresD:false,ops:[],verbo:null
   if(S.cod.length)h+='<h2>Códice</h2>'+S.cod.map(t=>`<h3>${t}</h3><p>${t==='A canoa'?'Assim escreveram: nenhum cronista registra. Assim se conta: a quem chegou ontem, não se conta.':'Verbete ainda por escrever'}</p>`).join('');$('cad').innerHTML=h};
  const resumo=()=>`${Object.keys(H.S.w).length} de 20 palavras. ${frRP()} ${frRT()}`;
  U.inicia=(tresD)=>{U.tresD=tresD;U.aberto=true;document.body.classList.toggle('tresd',tresD);document.body.classList.toggle('texto',!tresD);cab();U.fila=[];U.recebe(H.S.log,1);salva()};
- U.modo=t=>{U.tresD=t;document.body.classList.toggle('tresd',t);document.body.classList.toggle('texto',!t);U.fila=[];if(!t){U.fila=pars(H.S.log);tudo()}else opcoes()};return U};
+ U.modo=t=>{U.tresD=t;U.face=null;document.body.classList.toggle('tresd',t);document.body.classList.toggle('texto',!t);U.fila=[];if(!t){U.fila=pars(H.S.log);tudo()}else opcoes()};return U};

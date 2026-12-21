@@ -50,3 +50,13 @@ O que o mapa mostra e não está no texto do jogo:
 - O marco entre Castela e Portugal está a 370 léguas a oeste de Cabo Verde, como no Tratado de Tordesilhas (1494), em posição aproximada.
 - A escala conta 17,5 léguas por grau, medida corrente na época.
 - No mapa da praia, aldeia, roça, rio e mata só aparecem depois que o jogador passa por eles. As distâncias ali são esquemáticas.
+
+## Conversa (pedido de Eduardo, no espírito de *Cosmology of Kyoto*)
+
+- A imagem fica em cima e o texto sobre preto embaixo, sem moldura, fita ou papel sobre a cena. Isso substitui, na praia em 3D, a indicação do prompt de que "o texto é parte da cena, não legenda". Uma primeira versão, com fitas e filactérios, foi recusada por Eduardo.
+- Cada parágrafo é mostrado em trechos curtos, um por vez. Nenhuma letra muda: `testes/historia.mjs` confere que os trechos, somados, são o texto original.
+- São rótulos de interface, e não falas: "Chegar perto", "Afastar-se" e, só para leitor de tela, o nome de quem fala.
+
+## Pendências visuais (adiadas a pedido de Eduardo)
+
+Água da chegada, pele e tecidos lisos demais, variedade de idades e corpos, copas da mata achatadas, contorno do monte. A nova rodada do crítico, o vídeo e a medição em placa de vídeo real também não foram feitos.

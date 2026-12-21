@@ -9,6 +9,9 @@ for(const[id,t]of Object.entries(TEXTOS)){const s=lim(t);if(doc.includes(s)){pla
  const f=fr(s).filter(q=>!doc.includes(q));if(!f.length){plano++;continue}
  (s.split(' ').length<=9&&!/[.!?]$/.test(s)?rot:liga).push([id,t,f])}
 if(process.argv[2]==='lista'){console.log(liga.map(([i,t,f])=>i+' | '+f.join(' // ')).join('\n'));console.log('\nROTULOS',rot.map(r=>r[0]+': '+r[1]).join(' · '))}
+// conversa: os trechos somados são o texto original
+import {roteiro} from '../source/conversa.js';H.comeca();let dif=0;for(const id in TEXTOS)for(const sabe of[0,1]){if(sabe)for(const k in H.W)H.S.w[k]=H.W[k][1];else H.S.w={};const t=H.x(id,{k:'parana',a:'o mar'});if(roteiro(t).map(b=>b.h).join(' ')!==t)dif++}
+console.log(`trechos da conversa: ${dif} diferenças em ${Object.keys(TEXTOS).length} textos`);
 // percurso
 let sem=7;const rnd=()=>(sem=(sem*16807)%2147483647)/2147483647;H.semente(rnd);
 const vistos=new Set(),feitas=new Set(),todas=new Set();let fins=0,max=0,mortes=0,erros=[];
@@ -28,4 +31,4 @@ const usos=new Map();for(let i=0;i<40;i++){usos.clear();corre(o=>{const l=o.filt
 const nao=[...todas].filter(t=>!feitas.has(t));
 console.log(`textos: ${Object.keys(TEXTOS).length}; literais do plano: ${plano}; rótulos do protótipo: ${rot.length}; frases do protótipo: ${liga.length}`);
 console.log(`partidas: ${fins}; lugares: ${vistos.size}/15; escolhas percorridas: ${feitas.size}/${todas.size}; palavras: ${max}/20; mortes: ${mortes}; erros: ${erros.length}`,[...new Set(erros)].slice(0,5),nao.slice(0,5));
-process.exit(erros.length||nao.length||max<20?1:0)
+process.exit(dif||erros.length||nao.length||max<20?1:0)
