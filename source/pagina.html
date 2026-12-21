@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Cosmografia de Vera Cruz 3D</title>
+<meta name="claude:search" content="Jogo narrativo em primeira pessoa, em português, na praia do primeiro contato em 1500. O jogador anda pela areia, olha, aponta, escuta tupi antigo e escolhe o que dizer. Imagem pintada em WebGPU, com modo texto completo. Aventura histórica, simulador de caminhada, ficção interativa.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!--ESTILO-->
+</head>
+<body data-luz="mar">
+<section id="abre"><div>
+<h1>Cosmografia de Vera Cruz</h1>
+<p>Abril de 1500. Um falsário degredado pisa a areia de uma terra que ainda não tem nome.</p>
+<div class="bt"><button id="b-praia" disabled>Entrar na praia</button><button id="b-rest" disabled>Jogar desde o Restelo</button><button id="b-cont" hidden>Continuar</button></div>
+<p class="peq" id="aviso"></p>
+<p class="peq">Prova da etapa 2: só a praia está em 3D. Os outros lugares seguem em texto. O tupi, as datas e os detalhes históricos são provisórios. A cena da canoa vazia é inventada.</p>
+<p class="peq">Anda com WASD, olha com o mouse ou as setas, E interage, Tab abre caderno e mapa, Esc solta o mouse.</p>
+</div></section>
+<div id="jogo" hidden>
+<canvas id="tela" aria-hidden="true"></canvas><div id="veu"></div><div id="ponto" aria-hidden="true"></div>
+<header><h1 id="lugar"></h1><span id="quando"></span><span class="cr"></span><button id="babre">Caderno <kbd>Tab</kbd></button><button id="bajustes">Ajustes</button></header>
+<div id="mira" aria-live="off"></div>
+<main><div id="texto" aria-live="polite"></div><div id="opcoes"></div></main>
+<div id="conta" role="status"></div>
+<aside id="painel" aria-label="Caderno e mapa"><button id="fechar">Voltar <kbd>Tab</kbd></button><svg id="mapa" viewBox="0 0 400 320" role="img" aria-label="Mapa dos lugares visitados"></svg><div id="cad"></div></aside>
+<aside id="ajustes" aria-label="Ajustes"><button id="fechaaj">Voltar</button><h2>Ajustes</h2>
+<label for="a-letra">Tamanho da letra</label><input id="a-letra" type="range" min="20" max="34" step="1">
+<label for="a-sens">Sensibilidade do mouse</label><input id="a-sens" type="range" min=".3" max="2.5" step=".1">
+<label for="a-vol">Volume</label><input id="a-vol" type="range" min="0" max="1" step=".05">
+<label for="a-nivel">Detalhe</label><select id="a-nivel"><option value="baixo">Baixo</option><option value="medio">Médio</option><option value="alto">Alto</option></select>
+<label class="lin" for="a-calmo"><input id="a-calmo" type="checkbox"> Reduzir movimento</label>
+<label class="lin" for="a-texto"><input id="a-texto" type="checkbox"> Modo texto</label>
+<h2>Desempenho</h2><p>Um percurso de 60 segundos pela praia, com a câmera sozinha. Meça em tela cheia.</p><button id="medir" class="cheio">Medir desempenho</button><pre id="resultado"></pre><button id="copiar" hidden>Copiar resultado</button>
+<h2>Fonte</h2><p class="peq">Alegreya, de Juan Pablo del Peral (Huerta Tipográfica). Copyright 2011 The Alegreya Project Authors. Licença SIL Open Font License 1.1: scripts.sil.org/OFL</p></aside>
+</div>
+<!--CODIGO-->
+</body></html>

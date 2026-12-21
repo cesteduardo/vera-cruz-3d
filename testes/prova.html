@@ -1,0 +1,10 @@
+<!doctype html><meta charset=utf-8><style>body{margin:0;background:#000}canvas{display:block}</style><canvas id=c></canvas>
+<script type=module>
+import {criaGPU} from '../source/motor/gpu.js';import * as Pr from '../source/lugares/praia.js';
+const q=new URLSearchParams(location.search);let e,cena,T=0;const cam={pos:[0,1.7,11.6],yaw:.1,pit:-.03,rol:0,fov:.96,passo:0,andando:0};
+window.prova={async inicia(w,h,niv='alto',turno='manhã'){const t0=performance.now();e=await criaGPU(document.getElementById('c'),niv,true);const t1=performance.now();cena=Pr.monta(turno);e.carrega(cena);e.pegadas(cena.peg,cena.NP);e.ocf=cena.oc;e.fixos=cena.oc.length/4;cena.D.S=e.SO;Pr.ilumina(e,turno);e.mede(w,h);window.cena=cena;window.e=e;return{gpu:t1-t0|0,cena:performance.now()-t1|0,folhas:cena.folhas.length/8,obj:cena.obj.i.length/3,figs:cena.figs.length,erros:e.erros}},
+ cam(o){Object.assign(cam,o);if(o.pos&&o.pos[1]==null)cam.pos=[o.pos[0],Math.max(Pr.alt(o.pos[0],o.pos[2]),-.3)+1.62,o.pos[2]];e.corta()},
+ passa(s,dt=1/30){for(let t=0;t<s;t+=dt){T+=dt;cena.anima(cam,T,dt);for(let i=0;i<1;i++);}},
+ async quadros(n,dt=0){for(let i=0;i<n;i++){if(dt){T+=dt;cena.anima(cam,T,dt)}e.quadro(cam,T);await e.pronto()}await e.le();return e.erros},camera:cam};
+window.pronta=1;
+</script>

@@ -1,0 +1,116 @@
+// Figuras humanas: malhas esculpidas em pose de repouso e esqueleto resolvido por alvos (mãos, pés, olhar).
+import {cone,elip,esculpe} from './escultura.js';
+export const OSSOS=17,PEL=0,ESP=1,PEI=2,PES=3,CAB=4,BE=5,AE=6,ME=7,BD=8,AD=9,MD=10,CE=11,JE=12,TE=13,CD=14,JD=15,TD=16;
+export const PELE=0,CABELO=1,PANO=2,CALCA=3,COURO=4,OSSO=5,GORRO=6;
+/* articulações em repouso, metros; a figura olha para +z e tem a esquerda em +x */
+const J=[[0,.93,0],[0,1.04,-.008],[0,1.2,-.018],[0,1.425,-.022],[0,1.5,-.008],
+ [.172,1.385,-.022],[.334,1.152,-.024],[.476,.948,-.008],[-.172,1.385,-.022],[-.334,1.152,-.024],[-.476,.948,-.008],
+ [.09,.905,0],[.106,.49,.012],[.112,.082,-.02],[-.09,.905,0],[-.106,.49,.012],[-.112,.082,-.02]];
+const L_BRA=Math.hypot(.162,.233,.002),L_ANT=Math.hypot(.142,.204,.016),L_COX=Math.hypot(.016,.415,.012),L_PER=Math.hypot(.006,.408,.032);
+
+/* ---------- malhas ---------- */
+const membros=(g,vest)=>{const v=[],e=vest?.012:0,mb=vest?PANO:PELE,mp=vest?CALCA:PELE;
+ for(const s of[1,-1]){const o=s>0?0:3,q=(a)=>[a[0]*s,a[1],a[2]];
+  v.push(elip(q([.170,1.372,-.024]),[.050*g+e,.055*g+e,.050*g+e],mb,BE+o,.05));
+  v.push(cone(q([.176,1.36,-.022]),q([.33,1.158,-.024]),.041*g+e*1.3,.0335*g+e*1.3,mb,BE+o,.03));
+  v.push(elip(q([.24,1.275,-.014]),[.037*g+e,.062*g+e,.039*g+e],mb,BE+o,.04));
+  v.push(cone(q([.332,1.155,-.024]),q([.474,.952,-.008]),.0345*g+e*1.2,.0235*g+e*1.6,mb,AE+o,.025));
+  v.push(elip(q([.366,1.10,-.021]),[.028*g+e,.075*g+e,.030*g+e],mb,AE+o,.035));
+  v.push(cone(q([.088,.9,0]),q([.105,.5,.01]),.074*g+e*.4,.048*g+e*.4,mp,CE+o,.035));
+  v.push(elip(q([.092,.76,.014]),[.066*g+e*.4,.14*g,.074*g+e*.4],mp,CE+o,.05));
+  v.push(elip(q([.106,.49,.02]),[.045*g+e*.3,.05*g,.047*g+e*.3],mp,JE+o,.03));
+  v.push(cone(q([.106,.48,.008]),q([.112,.09,-.018]),.046*g+e*.3,.03*g+e*.3,mp,JE+o,.03));
+  v.push(elip(q([.108,.35,-.022]),[.044*g+e*.3,.11*g,.049*g+e*.3],mp,JE+o,.04));
+  const mt=vest?COURO:PELE;
+  v.push(elip(q([.112,.04,-.045]),[.03+e*.3,.036,.034],mt,TE+o,.02));
+  v.push(cone(q([.112,.062,-.015]),q([.122,.026,.105]),.033+e*.4,.026+e*.3,mt,TE+o,.022));
+  v.push(cone(q([.108,.022,.1]),q([.135,.02,.09]),.022,.02,mt,TE+o,.02));
+  v.push(elip(q([.057,.905,-.042]),[.064*g+e,.075*g,.062*g+e],vest?PANO:PELE,PEL,.05));}
+ return v};
+const tronco=(g,vest,barriga=0)=>{const e=vest?.016:0,m=vest?PANO:PELE;return[
+ elip([0,1.27,-.014],[.147*g+e,.17,.094*g+e],m,PEI,.05),cone([-.125,1.375,-.026],[.125,1.375,-.026],.047*g+e,.047*g+e,m,PEI,.05),
+ elip([0,1.10,-.002+barriga*.4],[.128*g+e,.17,.080*g+e+barriga],m,ESP,.06),elip([0,.95,-.006],[.127*g+e,.10,.084*g+e],m,PEL,.06),
+ elip([.06,1.315,.045],[.066*g,.045,.035*g],m,PEI,.045),elip([-.06,1.315,.045],[.066*g,.045,.035*g],m,PEI,.045),
+ cone([0,1.4,-.03],[0,1.5,-.012],.056*g+.004,.051*g,PELE,PES,.035),
+ cone([.12,1.398,-.03],[.03,1.46,-.032],.034*g+e,.04*g+e*.4,m,PEI,.035),cone([-.12,1.398,-.03],[-.03,1.46,-.032],.034*g+e,.04*g+e*.4,m,PEI,.035)]};
+const saia=()=>({t:'f',m:PANO,o:PEL,k:.05,min:[-.24,.56,-.2],max:[.24,1.02,.21],f:(x,y,z)=>{const t=Math.min(1,Math.max(0,(1-y)/.42)),ra=.148+.075*t,rb=.108+.07*t,a=Math.atan2(z,x),p=1+.045*t*Math.sin(a*9)+.03*t*Math.sin(a*5+1);const k=Math.hypot(x/(ra*p),(z-.004)/(rb*p));return Math.max((k-1)*Math.min(ra,rb)*.9,.6-y+.012*Math.sin(a*4),y-1)}});
+const cabeca=(tipo)=>{const v=[elip([0,1.602,-.008],[.072,.086,.09],PELE,CAB,.03),elip([0,1.552,.014],[.0595,.072,.064],PELE,CAB,.03),elip([0,1.502,.044],[.034,.022,.028],PELE,CAB,.03),elip([.043,1.523,.004],[.022,.026,.028],PELE,CAB,.03),elip([-.043,1.523,.004],[.022,.026,.028],PELE,CAB,.03),
+ cone([-.028,1.598,.069],[.028,1.598,.069],.0125,.0125,PELE,CAB,.026),cone([0,1.585,.077],[0,1.553,.0895],.0065,.0105,PELE,CAB,.018),
+ elip([.036,1.556,.05],[.024,.022,.024],PELE,CAB,.022),elip([-.036,1.556,.05],[.024,.022,.024],PELE,CAB,.022),cone([-.012,1.522,.066],[.012,1.522,.066],.0095,.0095,PELE,CAB,.022),
+ elip([.0705,1.560,-.006],[.0075,.024,.015],PELE,CAB,.01),elip([-.0705,1.560,-.006],[.0075,.024,.015],PELE,CAB,.01),cone([0,1.49,-.018],[0,1.44,-.026],.049,.051,PELE,PES,.035)];
+ for(const s of[1,-1])v.push({...elip([.029*s,1.580,.094],[.023,.0115,.016],PELE,CAB,.022),sub:1});
+ const cab=(lim,ex,cx=.0065)=>({t:'f',m:CABELO,o:CAB,k:.008,pri:.003,min:[-.1,1.42,-.12],max:[.1,1.71,.1],f:(x,y,z)=>{const a=[.072+cx,.086+cx,.09+cx],px=x,py=y-1.602,pz=z+.008,k0=Math.hypot(px/a[0],py/a[1],pz/a[2]),k1=Math.hypot(px/a[0]**2,py/a[1]**2,pz/a[2]**2);return Math.max(k0*(k0-1)/Math.max(k1,1e-5),lim(x,y,z)+.0045*Math.sin(Math.atan2(z,x)*17)*Math.sin(x*110+z*70))}});
+ if(tipo==='terra')v.push(cab((x,y,z)=>1.592+Math.max(0,z-.02)*.42-y,.0016));
+ else{v.push(cab((x,y,z)=>1.535+Math.max(0,z+.012)*1.1-y,.002,.015));
+  if(tipo==='barba')v.push({t:'f',m:CABELO,o:CAB,k:.012,pri:.002,min:[-.08,1.44,-.02],max:[.08,1.56,.11],f:(x,y,z)=>{const a=[.063,.06,.066],k=Math.hypot(x/a[0],(y-1.512)/a[1],(z-.02)/a[2]);return Math.max((k-1)*.058,y-1.535+Math.abs(z-.03)*-.1,-(z+.012))}});
+  if(tipo==='gorro'||tipo==='barba'){v.push(elip([.006,1.672,-.02],[.088,.034,.098],GORRO,CAB,.012));v.push(cone([-.05,1.645,-.01],[.05,1.645,-.01],.036,.036,GORRO,CAB,.02))}}
+ return v};
+/* mão esquerda, do punho para baixo (-y), palma para -x, polegar para +z */
+const mao=(pose)=>{const v=[],zs=[.029,.0095,-.0095,-.027],cp=[[.041,.026,.021],[.045,.029,.022],[.041,.026,.021],[.033,.02,.018]];
+ const cur={solta:[[.18,.3,.2],[.26,.38,.25],[.34,.45,.3],[.42,.5,.35]],aponta:[[.02,.04,.03],[1.25,1.5,.9],[1.35,1.55,.9],[1.4,1.5,.9]],pinca:[[.62,.75,.35],[.5,.62,.4],[.42,.55,.35],[.35,.5,.3]]}[pose];
+ v.push(cone([0,.018,0],[0,-.03,0],.0235,.026,PELE,ME,.02));
+ zs.forEach((z,i)=>{v.push(cone([0,-.022,z*.62],[0,-.088+i*.003,z],.0145,.0108,PELE,ME,.014));let x=0,y=-.088+i*.003,a=0;cp[i].forEach((c,j)=>{a+=cur[i][j];const X=x-Math.sin(a)*c,Y=y-Math.cos(a)*c;v.push(cone([x,y,z],[X,Y,z*(1-.0*j)],.0096-j*.0009,.0088-j*.0011,PELE,ME,.004));x=X;y=Y})});
+ const pol={solta:[[-.006,-.022,.02],[-.014,-.05,.043],[-.02,-.079,.052],[-.026,-.099,.05]],aponta:[[-.006,-.022,.02],[-.018,-.05,.036],[-.032,-.076,.03],[-.038,-.094,.018]],pinca:[[-.006,-.022,.02],[-.026,-.048,.04],[-.046,-.074,.042],[-.058,-.098,.036]]}[pose];
+ v.push(cone(pol[0],pol[1],.0155,.0125,PELE,ME,.014),cone(pol[1],pol[2],.0118,.0102,PELE,ME,.005),cone(pol[2],pol[3],.0102,.0085,PELE,ME,.004));return v};
+
+const seg=(p,a,b)=>{const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],px=p[0]-a[0],py=p[1]-a[1],pz=p[2]-a[2],h=Math.min(1,Math.max(0,(px*ux+py*uy+pz*uz)/(ux*ux+uy*uy+uz*uz)));return Math.hypot(px-ux*h,py-uy*h,pz-uz*h)};
+const TOE=[[.12,.02,.12],[-.12,.02,.12]],SEG=[[PEL,[-.06,.93,0],[.06,.93,0],.1],[ESP,J[1],[0,1.16,-.01],.1],[PEI,[-.09,1.3,-.02],[.09,1.3,-.02],.11],[PES,J[3],J[4],.05],[BE,J[5],J[6],.043],[AE,J[6],J[7],.034],[BD,J[8],J[9],.043],[AD,J[9],J[10],.034],[CE,J[11],J[12],.07],[JE,J[12],J[13],.044],[TE,J[13],TOE[0],.03],[CD,J[14],J[15],.07],[JD,J[15],J[16],.044],[TD,J[16],TOE[1],.03]];
+/* pesos: os dois ossos mais próximos, com passagem suave nas juntas */
+const pesos=(m,fixo)=>{const B=[],P=[];for(let i=0;i<m.p.length;i+=3){if(fixo!==undefined){B.push(fixo,fixo);P.push(1);continue}const p=[m.p[i],m.p[i+1],m.p[i+2]];let a=9,b=9,ia=0,ib=0;
+  for(const[o,q,r,raio]of SEG){if(p[1]<.9&&(p[0]>.012&&o>=CD&&o<=TD||p[0]<-.012&&o>=CE&&o<=TE))continue;const d=Math.max(0,seg(p,q,r)-raio*.86);if(d<a){b=a;ib=ia;a=d;ia=o}else if(d<b){b=d;ib=o}}
+  const w=Math.max(0,1-(b-a)/.045);B.push(ia,ib);P.push(1-.5*w*w*(3-2*w))}m.b=B;m.w=P;return m};
+export const malhas=()=>{const M={};
+ const corpo=(n,g,vest,passo,bar)=>{const v=[...tronco(g,vest,bar),...membros(g,vest)];if(vest)v.push(saia());M[n]=pesos(esculpe(v,passo,(x,y,z)=>-y))};
+ corpo('homem',1,0,.0135,.004);corpo('homemL',1,0,.024,.004);corpo('velho',.9,0,.0135,.012);corpo('vestido',1,1,.0145,.006);corpo('vestidoL',1,1,.025,.006);
+ for(const t of['terra','cabelo','gorro','barba'])M['c_'+t]=pesos(esculpe(cabeca(t),.0066),CAB);
+ for(const t of['solta','aponta','pinca']){const m=esculpe(mao(t),.0034);M['e_'+t]=pesos(m,ME);const d={p:m.p.map((c,i)=>i%3?c:-c),n:m.n.map((c,i)=>i%3?c:-c),i:[],mat:m.mat};for(let i=0;i<m.i.length;i+=3)d.i.push(m.i[i],m.i[i+2],m.i[i+1]);M['d_'+t]=pesos(d,MD)}
+ M.osso=pesos(esculpe([cone([0,1.5105,.070],[0,1.5065,.0885],.0037,.0022,OSSO,CAB,.004)],.0016),CAB);
+ return M};
+
+/* ---------- esqueleto ---------- */
+const v3=()=>new Float64Array(3);
+export const figura=(o={})=>({x:0,z:0,y:0,giro:0,esc:1,quadril:.93,qx:0,qz:0,inc:0,tor:0,lado:0,incP:0,olhaY:0,olhaP:0,
+ mE:Float64Array.of(.25,.82,.05),mD:Float64Array.of(-.25,.82,.05),pE:Float64Array.of(.115,.082,-.02),pD:Float64Array.of(-.115,.082,-.02),
+ cotE:Float64Array.of(.35,-.2,-1),cotD:Float64Array.of(-.35,-.2,-1),joeE:Float64Array.of(.12,.15,1),joeD:Float64Array.of(-.12,.15,1),
+ dE:v3(),polE:v3(),dD:v3(),polD:v3(),abre:0,
+ corpo:'homem',cab:'terra',maoE:'solta',maoD:'solta',osso:0,pinta:1,pele:Float32Array.of(.36,.2,.125),cab_:Float32Array.of(.02,.016,.014),pano:Float32Array.of(.3,.26,.2),calca:Float32Array.of(.16,.15,.14),sem:Math.random(),vis:1,fase:0,anda:0,...o});
+const R=Array.from({length:OSSOS},()=>new Float64Array(9)),O=Array.from({length:OSSOS},v3),A=new Float64Array(9),Bm=new Float64Array(9),C9=new Float64Array(9),tmp=v3(),tm2=v3(),alvo=v3(),pol=v3();
+const rotX=(o,a)=>{const c=Math.cos(a),s=Math.sin(a);o[0]=1;o[1]=o[2]=o[3]=o[6]=0;o[4]=c;o[5]=s;o[7]=-s;o[8]=c};
+const rotY=(o,a)=>{const c=Math.cos(a),s=Math.sin(a);o[0]=c;o[2]=-s;o[1]=o[3]=o[5]=o[7]=0;o[4]=1;o[6]=s;o[8]=c};
+const rotZ=(o,a)=>{const c=Math.cos(a),s=Math.sin(a);o[0]=c;o[1]=s;o[3]=-s;o[4]=c;o[2]=o[5]=o[6]=o[7]=0;o[8]=1};
+const m3=(o,a,b)=>{for(let c=0;c<3;c++)for(let r=0;r<3;r++)C9[c*3+r]=a[r]*b[c*3]+a[3+r]*b[c*3+1]+a[6+r]*b[c*3+2];for(let i=0;i<9;i++)o[i]=C9[i]};
+const ap=(o,m,x,y,z)=>{o[0]=m[0]*x+m[3]*y+m[6]*z;o[1]=m[1]*x+m[4]*y+m[7]*z;o[2]=m[2]*x+m[5]*y+m[8]*z};
+/* base ortonormal com eixo principal d e referência r */
+const base=(o,dx,dy,dz,rx,ry,rz)=>{let l=Math.hypot(dx,dy,dz)||1;dx/=l;dy/=l;dz/=l;const k=rx*dx+ry*dy+rz*dz;rx-=k*dx;ry-=k*dy;rz-=k*dz;l=Math.hypot(rx,ry,rz);if(l<1e-5){rx=1;ry=0;rz=0;const q=dx;rx-=q*dx;ry-=q*dy;rz-=q*dz;l=Math.hypot(rx,ry,rz)}rx/=l;ry/=l;rz/=l;
+ o[0]=dx;o[1]=dy;o[2]=dz;o[3]=rx;o[4]=ry;o[5]=rz;o[6]=dy*rz-dz*ry;o[7]=dz*rx-dx*rz;o[8]=dx*ry-dy*rx};
+const REP=Array.from({length:OSSOS},()=>new Float64Array(9));
+{const pr=(i,a,b,rx,ry,rz)=>base(REP[i],b[0]-a[0],b[1]-a[1],b[2]-a[2],rx,ry,rz);pr(BE,J[5],J[6],0,0,-1);pr(AE,J[6],J[7],0,0,-1);pr(BD,J[8],J[9],0,0,-1);pr(AD,J[9],J[10],0,0,-1);pr(CE,J[11],J[12],0,0,1);pr(JE,J[12],J[13],0,0,1);pr(CD,J[14],J[15],0,0,1);pr(JD,J[15],J[16],0,0,1);base(REP[ME],0,-1,0,0,0,1);base(REP[MD],0,-1,0,0,0,1)}
+const daBase=(i)=>{const p=REP[i],q=A,o=R[i];for(let c=0;c<3;c++)for(let r=0;r<3;r++)o[c*3+r]=q[r]*p[c]+q[3+r]*p[3+c]+q[6+r]*p[6+c]};
+const doisOssos=(ia,ib,ic,l1,l2,t,pl)=>{const s=O[ia];let dx=t[0]-s[0],dy=t[1]-s[1],dz=t[2]-s[2],d=Math.hypot(dx,dy,dz)||1e-4;const m=(l1+l2)*.9985;if(d>m){dx*=m/d;dy*=m/d;dz*=m/d;d=m}const mn=Math.abs(l1-l2)+.02;if(d<mn){const k=mn/d;dx*=k;dy*=k;dz*=k;d=mn}
+ const c=(l1*l1+d*d-l2*l2)/(2*l1*d),a=l1*c,h=l1*Math.sqrt(Math.max(0,1-c*c));const ux=dx/d,uy=dy/d,uz=dz/d;let k=pl[0]*ux+pl[1]*uy+pl[2]*uz,px=pl[0]-k*ux,py=pl[1]-k*uy,pz=pl[2]-k*uz;const l=Math.hypot(px,py,pz)||1;px/=l;py/=l;pz/=l;
+ const e=O[ib];e[0]=s[0]+ux*a+px*h;e[1]=s[1]+uy*a+py*h;e[2]=s[2]+uz*a+pz*h;const w=O[ic];w[0]=s[0]+dx;w[1]=s[1]+dy;w[2]=s[2]+dz;
+ base(A,e[0]-s[0],e[1]-s[1],e[2]-s[2],px,py,pz);daBase(ia);base(A,w[0]-e[0],w[1]-e[1],w[2]-e[2],px,py,pz);daBase(ib)};
+/* resolve a pose e grava OSSOS matrizes 3x4 em S a partir de off; guarda pontos do mundo pedidos em f.pt */
+export const resolve=(f,S,off)=>{
+ O[PEL][0]=f.qx;O[PEL][1]=f.quadril;O[PEL][2]=f.qz;rotX(A,f.incP);rotZ(Bm,f.lado*.5);m3(R[PEL],A,Bm);
+ const filho=(i,p,rx,ry,rz)=>{const a=J[i],b=J[p];ap(tmp,R[p],a[0]-b[0],a[1]-b[1],a[2]-b[2]);O[i][0]=O[p][0]+tmp[0];O[i][1]=O[p][1]+tmp[1];O[i][2]=O[p][2]+tmp[2];rotX(A,rx);m3(R[i],R[p],A);rotY(A,ry);m3(R[i],R[i],A);rotZ(A,rz);m3(R[i],R[i],A)};
+ filho(ESP,PEL,f.inc*.5,f.tor*.45,-f.lado*.5);filho(PEI,ESP,f.inc*.5,f.tor*.55,-f.lado*.3);filho(PES,PEI,-f.inc*.35+f.olhaP*.35,f.olhaY*.4,0);filho(CAB,PES,-f.inc*.4+f.olhaP*.65,f.olhaY*.6,0);
+ for(let l=0;l<2;l++){const s=l?-1:1,b=l?BD:BE,mao=l?f.mD:f.mE,cot=l?f.cotD:f.cotE;const a=J[b],c=J[PEI];
+  ap(tmp,R[PEI],a[0]-c[0],a[1]-c[1],a[2]-c[2]);const o=O[b];o[0]=O[PEI][0]+tmp[0];o[1]=O[PEI][1]+tmp[1];o[2]=O[PEI][2]+tmp[2];
+  /* o ombro acompanha a mão que se ergue */
+  const dx=mao[0]-o[0],dy=mao[1]-o[1],dz=mao[2]-o[2],d=Math.hypot(dx,dy,dz)||1,ex=Math.min(1,Math.max(0,(d-.38)/.16));o[0]+=dx/d*.022*ex;o[1]+=Math.max(0,dy/d+.55)*.035;o[2]+=dz/d*.03*ex;
+  doisOssos(b,b+1,b+2,L_BRA,L_ANT,mao,cot);
+  const m=b+2,dm=l?f.dD:f.dE,pm=l?f.polD:f.polE;let ax=dm[0],ay=dm[1],az=dm[2];if(!ax&&!ay&&!az){const e=O[b+1],w=O[m];ax=w[0]-e[0];ay=w[1]-e[1];az=w[2]-e[2];const n=Math.hypot(ax,ay,az);ax/=n;ay/=n;az/=n;ay-=.12}
+  let tx=pm[0],ty=pm[1],tz=pm[2];if(!tx&&!ty&&!tz){const h=1-Math.abs(ay)/Math.hypot(ax,ay,az);tx=-s*.35*(1-h);ty=h*1.3;tz=1-h}
+  base(A,ax,ay,az,tx,ty,tz);daBase(m)}
+ for(let l=0;l<2;l++){const c=l?CD:CE,a=J[c],p=J[PEL],pe=l?f.pD:f.pE,jo=l?f.joeD:f.joeE;ap(tmp,R[PEL],a[0]-p[0],a[1]-p[1],a[2]-p[2]);O[c][0]=O[PEL][0]+tmp[0];O[c][1]=O[PEL][1]+tmp[1];O[c][2]=O[PEL][2]+tmp[2];doisOssos(c,c+1,c+2,L_COX,L_PER,pe,jo);
+  rotY(A,(l?-1:1)*(.12+f.abre));rotX(Bm,l?f.peD||0:f.peE||0);m3(R[c+2],A,Bm)}
+ const cg=Math.cos(f.giro),sg=Math.sin(f.giro),k=f.esc;
+ for(let i=0;i<OSSOS;i++){const m=R[i],o=O[i],q=i===ME||i===MD?ZERO:J[i],x=q[0],y=q[1],z=q[2];const tx=o[0]-(m[0]*x+m[3]*y+m[6]*z),ty=o[1]-(m[1]*x+m[4]*y+m[7]*z),tz=o[2]-(m[2]*x+m[5]*y+m[8]*z),j=off+i*12;
+  S[j]=k*(cg*m[0]+sg*m[2]);S[j+1]=k*(cg*m[3]+sg*m[5]);S[j+2]=k*(cg*m[6]+sg*m[8]);S[j+3]=k*(cg*tx+sg*tz)+f.x;
+  S[j+4]=k*m[1];S[j+5]=k*m[4];S[j+6]=k*m[7];S[j+7]=k*ty+f.y;
+  S[j+8]=k*(-sg*m[0]+cg*m[2]);S[j+9]=k*(-sg*m[3]+cg*m[5]);S[j+10]=k*(-sg*m[6]+cg*m[8]);S[j+11]=k*(-sg*tx+cg*tz)+f.z}};
+const ZERO=[0,0,0];
+/* converte um ponto do mundo para o espaço da figura, para dar alvo às mãos */
+export const paraLocal=(f,o,x,y,z)=>{const c=Math.cos(f.giro),s=Math.sin(f.giro),dx=(x-f.x)/f.esc,dz=(z-f.z)/f.esc;o[0]=c*dx-s*dz;o[1]=(y-f.y)/f.esc;o[2]=s*dx+c*dz};
+export const osso=(S,off,i,o)=>{const j=off+i*12,q=i===ME||i===MD?ZERO:J[i];o[0]=S[j]*q[0]+S[j+1]*q[1]+S[j+2]*q[2]+S[j+3];o[1]=S[j+4]*q[0]+S[j+5]*q[1]+S[j+6]*q[2]+S[j+7];o[2]=S[j+8]*q[0]+S[j+9]*q[1]+S[j+10]*q[2]+S[j+11]};
