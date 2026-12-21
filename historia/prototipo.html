@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Cosmografia de Vera Cruz</title>
+<meta name="claude:search" content="Protótipo jogável de ficção interativa em português: um falsário degredado parte de Lisboa em 1500 e passa a primeira noite numa aldeia tupiniquim. O jogador lê, escolhe verbos, anda por um mapa esquemático e aprende palavras em tupi antigo. Só texto, com cores que mudam conforme a luz de cada lugar. Aventura de texto, jogo narrativo histórico.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Alegreya:ital,wght@0,400;0,700;0,800;1,400&display=swap">
+<style>
+/* A luz de cada lugar: fundo, tinta, tinta fraca, acento, campo do mapa, mar do mapa */
+:root{--bg:#0f4c55;--ink:#f1f8f5;--soft:#b9d6d4;--acc:#ffb8a3;--pane:#0b3e46;--sea:#17616b}
+[data-luz=restelo]{--bg:#4b5f58;--ink:#f7f8f3;--soft:#d3dcd3;--acc:#ffd0bd;--pane:#3e504a;--sea:#5b726a}
+[data-luz=porao]{--bg:#1e1613;--ink:#efe4d8;--soft:#b9a898;--acc:#ff9a78;--pane:#29201b;--sea:#372b25}
+[data-luz=praia]{--bg:#ffffff;--ink:#10252b;--soft:#4d646a;--acc:#c02a17;--pane:#eef6f4;--sea:#a9dbd6}
+[data-luz=tarde]{--bg:#cde2bd;--ink:#10241a;--soft:#3f5a45;--acc:#a82313;--pane:#bcd6aa;--sea:#8cc3b4}
+[data-luz=ocaso]{--bg:#8c2a1b;--ink:#fff3ea;--soft:#f5cdbb;--acc:#ffd9a8;--pane:#772115;--sea:#5f1a18}
+[data-luz=noite]{--bg:#15172f;--ink:#e9e8f5;--soft:#aeb0d2;--acc:#ff9170;--pane:#1e2142;--sea:#0d0f22}
+[data-luz=aurora]{--bg:#e1ebae;--ink:#1b2a12;--soft:#4c5e33;--acc:#a82313;--pane:#d2df99;--sea:#a5cfb4}
+[data-luz=nada]{--bg:#3a3c3d;--ink:#eceded;--soft:#c0c3c4;--acc:#ffffff;--pane:#323435;--sea:#3f4142}
+*{box-sizing:border-box;min-width:0}
+html{color-scheme:light dark}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:400 17px/1.5 "Alegreya Sans",Candara,sans-serif;overflow-x:clip;transition:background-color .9s,color .9s}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;text-align:left;cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+[hidden]{display:none!important}
+
+/* Abertura */
+#abre{position:relative;min-height:100vh;display:flex;align-items:flex-end;overflow:hidden}
+#abre svg{position:absolute;inset:0;width:100%;height:100%}
+#abre>div{position:relative;padding:32px max(6vw,20px) max(6vh,36px);max-width:760px}
+#abre h1{font:800 clamp(40px,8vw,68px)/1 Alegreya,Georgia,serif;margin:0 0 18px;text-wrap:balance}
+#abre p{font:400 20px/1.5 Alegreya,Georgia,serif;margin:0 0 14px;max-width:34em}
+#abre .bt{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 18px}
+#abre .bt button,.cheio{min-height:48px;padding:10px 20px;border:2px solid var(--ink);font-weight:700}
+#abre .bt button:first-child,.cheio{background:var(--ink);color:var(--bg)}
+#abre small{font-size:15px;color:var(--soft);display:block;max-width:40em}
+
+/* Jogo */
+#jogo{max-width:1240px;margin:auto;padding:0 max(4vw,18px) 64px;display:grid;grid-template-columns:minmax(0,1fr);gap:0 56px}
+header{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline;padding:20px 0 16px;border-bottom:1px solid color-mix(in srgb,var(--ink) 30%,transparent)}
+header h1{font:800 clamp(32px,5vw,46px)/1.05 Alegreya,Georgia,serif;margin:0;flex:1 1 auto}
+#quando{color:var(--soft);font-size:17px}
+#abrir{min-height:44px;padding:0 14px;border:1px solid var(--ink);font-weight:700}
+#abrir.novo::after{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--acc);margin-left:8px}
+#log{font:400 clamp(19px,2.1vw,21px)/1.55 Alegreya,Georgia,serif;max-width:35em;padding-top:22px}
+#log p{margin:0 0 .85em}
+#log .r{padding-top:.2em}
+#log .velho{color:var(--soft)}
+#log .nota{font:500 16px/1.45 "Alegreya Sans",Candara,sans-serif;color:var(--acc);margin:0 0 1.1em}
+#log small{font-family:"Alegreya Sans",Candara,sans-serif;font-size:.82em;color:var(--soft)}
+#log b,.tupi{color:var(--acc);font-weight:700}
+#acts{max-width:44em;outline:0;padding-top:10px}
+#verbos{display:flex;flex-wrap:wrap;gap:4px 22px;margin:6px 0 4px}
+#verbos button{min-height:44px;font-weight:700;font-size:19px;border-bottom:3px solid transparent}
+#verbos button:hover,#verbos button[aria-expanded=true]{border-color:var(--acc)}
+.op{display:flex;gap:14px;width:100%;min-height:46px;padding:10px 8px;border-bottom:1px solid color-mix(in srgb,var(--ink) 22%,transparent);font-size:18px;line-height:1.35;align-items:baseline}
+button.op:hover{background:color-mix(in srgb,var(--ink) 9%,transparent)}
+.op i{font-style:normal;font-weight:700;color:var(--acc);flex:0 0 1.1em}
+.op.visto span{color:var(--soft)}
+.op em{font-style:normal;color:var(--soft);display:block;font-size:16px}
+.fechada{cursor:default}
+#acts h2{font:500 16px/1.3 "Alegreya Sans",Candara,sans-serif;color:var(--soft);margin:22px 0 2px}
+form{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0}
+form input{flex:1 1 220px;min-height:48px;padding:8px 12px;background:transparent;border:2px solid var(--ink);font-size:19px}
+
+aside{background:var(--pane);transition:background-color .9s;padding:14px 16px 20px}
+aside h2{font:800 24px/1.1 Alegreya,Georgia,serif;margin:22px 0 8px}
+aside h3{font-size:16px;font-weight:700;margin:16px 0 4px}
+aside p{margin:0 0 8px}
+#mapa{display:block;width:100%;height:auto}
+#mapa text{font:500 15px "Alegreya Sans",Candara,sans-serif;fill:var(--ink)}
+#mapa .ir{cursor:pointer}
+#mapa .ir:hover circle,#mapa .ir:focus-visible circle{fill:var(--acc)}
+.cad{font:italic 400 18px/1.45 Alegreya,Georgia,serif;margin:0 0 6px!important}
+.branco{border-bottom:1px dashed var(--soft);height:1.4em}
+.lista{list-style:none;padding:0;margin:0 0 8px}
+.lista li{padding:5px 0;border-bottom:1px solid color-mix(in srgb,var(--ink) 18%,transparent);display:flex;justify-content:space-between;gap:12px}
+.lista li span:last-child{color:var(--soft);text-align:right}
+#fechar{display:none}
+.linha{display:flex;gap:20px;flex-wrap:wrap;margin-top:18px}
+.linha button{min-height:44px;text-decoration:underline;text-underline-offset:3px}
+#fim{max-width:46em;font-size:18px}
+#fim h2{font:800 30px/1.1 Alegreya,Georgia,serif;margin:34px 0 10px}
+.tempo{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4em;gap:6px 12px;align-items:center;margin:0 0 10px}
+.tempo div{height:14px;background:color-mix(in srgb,var(--ink) 14%,transparent);position:relative}
+.tempo div b{position:absolute;inset:0 auto 0 0;background:var(--acc)}
+.tempo div u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+
+@media(min-width:900px){
+ #jogo{grid-template-columns:minmax(0,1fr) 380px}
+ header{grid-column:1/-1}#abrir{display:none}
+ main{grid-column:1}aside{grid-column:2;grid-row:2;align-self:start;position:sticky;top:20px;margin-top:24px;max-height:calc(100vh - 44px);overflow:auto}
+}
+@media(max-width:899px){
+ aside{position:fixed;inset:0;z-index:5;overflow:auto;display:none;padding:14px max(4vw,18px) 40px}
+ aside.on{display:block}
+ #fechar{display:block;min-height:48px;padding:0 16px;border:1px solid var(--ink);font-weight:700;margin-bottom:10px}
+ #mapa{max-width:520px}
+}
+kbd{font:inherit;color:var(--soft);font-size:15px;font-weight:400;margin-left:4px}
+@media(hover:none){kbd{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body data-luz="mar">
+
+<section id="abre">
+  <svg viewBox="0 0 1000 700" preserveAspectRatio="xMaxYMin slice" aria-hidden="true"><g id="rumos" stroke="#8cc7c4" stroke-width="1.2" opacity=".22"></g><path d="M560 262C600 150 660 84 735 84S880 160 930 262Z" fill="#062f36"/><path d="M735 84C660 84 600 150 560 262H650C660 180 690 110 735 84Z" fill="#1a6a73"/></svg>
+  <div>
+    <h1>Cosmografia de Vera Cruz</h1>
+    <p>Lisboa, março de 1500. Você falsificou escrituras e foi pego. Em vez da forca, deram-lhe o mar.</p>
+    <p>Este protótipo vai do Restelo à primeira manhã na aldeia. Leia, ouça, espere. Nem tudo será traduzido.</p>
+    <div class="bt"><button id="b-comeca">Começar no Restelo</button><button id="b-dia1">Ir direto ao Dia 1</button><button id="b-continua" hidden>Continuar de onde parei</button></div>
+    <small>Só texto, mapa e movimento, cerca de 20 minutos. O tupi, as datas e os detalhes históricos são provisórios. A cena da canoa é inventada.</small>
+  </div>
+</section>
+
+<div id="jogo" hidden>
+  <header><h1 id="lugar" tabindex="-1"></h1><span id="quando"></span><button id="abrir">Mapa e caderno</button></header>
+  <main><div id="log" aria-live="polite"></div><div id="acts" tabindex="-1"></div><div id="fim" hidden></div></main>
+  <aside id="painel" aria-label="Mapa e caderno">
+    <button id="fechar">Voltar ao texto</button>
+    <svg id="mapa" viewBox="0 0 400 320" role="group" aria-label="Mapa dos lugares visitados"></svg>
+    <div id="cad"></div>
+    <div class="linha"><button id="recomeca">Recomeçar</button><button id="confirma" hidden>Apagar e recomeçar mesmo</button></div>
+  </aside>
+</div>
+
+<script>
+{
+const $=i=>document.getElementById(i), CH='vera-cruz-1';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const P=(...a)=>a.filter(Boolean).map(x=>`<p>${x}</p>`).join('');
+
+/* ---------- Palavras ---------- */
+const W={
+ parana:['paranã','mar'],ygara:['ygara','canoa'],aba:['abá','homem, gente'],ybytyra:['ybytyra','monte'],
+ karaiba:['karaíba','estrangeiro, homem branco'],y:['’y','água'],kunumi:['kunumĩ','menino'],kunha:['kunhã','mulher'],
+ taba:['taba','aldeia'],oka:['oka','casa'],okara:['okara','terreiro'],tata:['tatá','fogo'],pira:['pirá','peixe'],
+ morubixaba:['morubixaba','o principal'],ini:['ini','rede'],iasy:['îasy','lua'],ereiupe:['ereîupe','quem és tu?'],
+ ko:['ko','roça'],manioka:['mani’oka','mandioca'],katu:['katu','bom']};
+const cap=s=>s[0]==='’'?'’'+s[1].toUpperCase()+s.slice(2):s[0].toUpperCase()+s.slice(1);
+
+/* ---------- Estado ---------- */
+const novo=()=>({v:1,at:'P1',luz:'restelo',turno:'manhã',data:'',nome:'',log:[],vb:null,q:null,f:{},ex:{},w:{},
+ inv:{},rp:0,rt:0,af:0,cam:'',voz:'fato',desp:'',notas:[],cod:[],mortes:0,lista:0,resp:{},vis:[],passos:3,t:{},lidas:0,fim:''});
+let S=novo(), jogando=false, ultimo=Date.now(), rolar=0;
+const F=k=>S.f[k], set=(k,v=1)=>{S.f[k]=v};
+const rp=n=>{S.rp+=n}, rt=n=>{S.rt+=n};
+const say=(h,c='r')=>{S.log.push({h,c});S.lidas+=h.replace(/<[^>]+>/g,' ').split(/\s+/).filter(Boolean).length};
+const nota=t=>{S.notas.push({t,b:0});$('abrir').classList.add('novo')};
+const cod=t=>{if(!S.cod.includes(t)){S.cod.push(t);$('abrir').classList.add('novo')}};
+/* fala em tupi: desconhecida entre colchetes, conhecida com a glosa em que o jogador acredita */
+const T=(k,fim='.')=>S.w[k]?`<b>${cap(W[k][0])}${fim}</b> <small>(${S.w[k]})</small>`:`<i>[${cap(W[k][0])}${fim}]</i>`;
+const ouve=(k,n=1)=>{S.ex[k]=(S.ex[k]||0)+n;if(S.ex[k]>=3&&!S.w[k]){S.w[k]=W[k][1];say(`Você aprendeu <b>${W[k][0]}</b>: ${W[k][1]}.`,'nota');$('abrir').classList.add('novo')}};
+const voz=o=>o[S.voz];
+const confia=()=>S.af>=2?'confia':S.af<0?'desconfia':'neutro';
+const comRosario=()=>S.inv.rosario;
+
+/* apontar e perguntar: a palavra é dita e corrigida, o que conta como duas exposições */
+const MODOS=[
+ (a,k)=>`Você aponta ${a}. — ${T(k)} Você repete como pode. — ${T(k)} — corrige o rapaz, devagar.`,
+ (a,k)=>`Você aponta ${a} e ergue as sobrancelhas. — ${T(k)} Você tenta. O rapaz ri, e diz outra vez: — ${T(k)}`,
+ (a,k)=>`Você aponta ${a}. O rapaz olha a coisa, olha você, e diz como quem ensina uma criança: — ${T(k)} Espera. — ${T(k)}`];
+const aponta=(t,a,k,quem)=>({t,visto:!!S.w[k],do(){
+ if(quem)say(P(S.ex[k]?`Você aponta de novo. O velho segura o seu queixo entre dois dedos e diz a palavra perto, para que você veja a boca: — ${T(k)}`:`Você aponta ${a}. — ${T(k)} — diz o velho. Você repete, e ele inclina a cabeça para ouvir melhor. — ${T(k)}`));
+ else say(P(MODOS[(S.f.m=(S.f.m||0)+1)%3](a,k)));
+ ouve(k,2)}});
+const olha=(id,t,txt,extra)=>({t,visto:F('o-'+id),do(){set('o-'+id);say(P(txt));extra&&extra()}});
+
+/* ---------- Lugares ---------- */
+const L={};
+L.P1={nome:'Restelo',parte:'Restelo',enter(){S.luz='restelo';S.turno='8 de março de 1500';
+ say(P('Março, e o Tejo ainda tem cor de inverno. Na praia do Restelo não cabe mais ninguém: frades, peixeiras, fidalgos de capa, crianças nos ombros dos pais. Da ermida chega o latim aos pedaços, quando o vento deixa.',
+ 'Você está do lado de fora, entre os degredados, com um guarda à frente e outro atrás. Ninguém o amarrou. Não é preciso: não há para onde ir.',
+ 'No rio, treze naus esperam de velas recolhidas, como pássaros grandes que ainda não decidiram.'),'')},
+ verbos(){if(F('partiu'))return[];return[
+ ['Olhar',[olha('ermida','A ermida','Pela porta aberta, só se vê o brilho das velas de cera e as costas de quem chegou primeiro. Dizem que o rei está lá dentro. Dizem tanta coisa.'),
+  olha('degr','Os degredados','Uns vinte, talvez. Um homem de mãos grossas reza mexendo os lábios sem som. Quando percebe que você o olha, para de rezar.'),
+  olha('naus','As naus','A maior tem uma cruz vermelha no pano dobrado. Dobrada assim, a cruz não parece cruz: é só uma mancha vermelha.')]],
+ ['Ouvir',()=>{say(P('Uma mulher grita o seu nome no meio da multidão. Depois, outra vez, mais perto.'));S.q='nome'}],
+ ['Falar',[{t:'Ao homem de mãos grossas',visto:F('af0'),do(){set('af0');say(P('— Sabes ler? — pergunta ele.','— Sei. Foi isso que me trouxe aqui.','Ele pensa nisso. Diz que se chama Afonso Ribeiro, e volta a mexer os lábios.'))}}]]]},
+ saidas(){return[F('partiu')?{t:'Subir a bordo',to:'F1'}:{t:'O batel que leva às naus',nao:'Ainda não chamaram. Alguém grita na multidão: ouça.'}]}};
+
+const frag=(id,nome,luz,quando,txt,ops,prox)=>{L[id]={nome,parte:'Travessia',enter(){S.luz=luz;S.turno=quando;say(P(...txt),'');S.q=id},verbos:()=>[],
+ saidas:()=>[{t:prox[1],to:prox[0]}]};Q[id]=()=>ops()};
+const Q={};
+Q.nome=()=>({pede:'nome'});
+Q.desp=()=>[
+ {t:'“Eu volto.”',do(){S.desp='promessa';say(P('— Eu volto.','Ela aperta o rosário contra o seu peito, com a mão aberta, como quem fecha uma porta por dentro.'));partida()}},
+ {t:'Apertar a mão dela, sem dizer nada',do(){S.desp='silêncio';say(P('A mão dela está fria. Nenhum dos dois diz o que devia dizer. O guarda tosse.'));partida()}},
+ {t:'“Esquece que eu existi.”',do(){S.desp='renúncia';say(P('— Esquece que eu existi.','Ela não responde. Apenas não solta o rosário de imediato.'));partida()}}];
+const partida=()=>{set('partiu');S.turno='9 de março de 1500';say(P('No dia seguinte, o batel. Quando ele se afasta da areia, as mulheres começam a chorar todas ao mesmo tempo, alto, com palavras dentro do choro. O som acompanha o batel muito depois de os rostos virarem pontos.'))};
+
+frag('F1','As Canárias','mar','14 de março',['Ilhas ao longe, pardas, que não chegam perto. Um marinheiro diz o nome delas como quem diz o nome de uma taberna onde já bebeu. A frota não para. Não vai parar mais.','O marinheiro olha para o seu pescoço. Oferece a ração de vinho de três dias pelo rosário.'],()=>[
+ {t:'Trocar o rosário pelo vinho',do(){S.inv.rosario=0;say(P('Ele guarda o rosário no bolso sem olhar para ele.'))}},
+ {t:'Recusar',do(){say(P('Ele cospe no mar e vai embora. Fica olhando para você até as ilhas sumirem.'))}}],['F2','Seguir viagem']);
+frag('F2','Cabo Verde','mar','22 de março',['— São Nicolau — diz o piloto, apontando uma ilha seca.','Alguém anota. É um homem de meia-idade, sentado num caixote à sombra da vela, com o tinteiro preso entre os joelhos para que o balanço não o derrame. Chamam-no Caminha.','Ele levanta os olhos.','— Disseram-me que tens boa letra.','Estende uma folha e uma lista de mantimentos para copiar.'],()=>[
+ {t:'Copiar com fidelidade',do(){S.cam='confia';rp(1);say(P('Ele confere linha por linha e não diz nada. Depois lhe entrega as folhas que sobraram, dobradas, e um tinteiro pequeno.'));caderno()}},
+ {t:'Copiar com a letra mais bela que você sabe',do(){S.cam='desconfia';say(P('Ele olha a página por muito tempo.','— Quem escreve assim escreve o que quiser. Guarda as folhas. Não as quero de volta.'));caderno()}},
+ {t:'Recusar',do(){S.cam='afonso';rp(-1);S.af++;say(P('— Não escrevo mais.','Ele dá de ombros. Naquela noite, Afonso aparece no porão com folhas e um tinteiro. Não diz de onde.'));caderno()}}],['F3','Seguir viagem']);
+const caderno=()=>{set('caderno');say('Você tem um caderno.','nota');$('abrir').classList.add('novo')};
+frag('F3','Falta uma nau','porao','24 de março',['De manhã, as naus se contam umas às outras com sinais. Contam de novo. Falta uma.','Não houve tempestade. Não houve vento contrário. O mar esteve liso como um prato a noite inteira.','No porão, alguém diz que o mar escolhe. Ninguém pergunta o quê. Afonso treme na esteira ao lado, e não é de frio.'],()=>[
+ {t:'Rezar com os outros',do(){rp(1);say(P('As vozes se juntam numa só, baixa.'))}},
+ {t:'Ficar calado ao lado de Afonso',do(){S.af++;say(P('Ele não agradece. Mas, de madrugada, quando acorda, procura com os olhos se você ainda está ali.'))}},
+ {t:'Repetir o que os marinheiros dizem',do(){S.af--;say(P('— O mar leva quem deve.','Afonso vira de costas.'))}}],['F4','Seguir viagem']);
+frag('F4','Dias iguais','porao','abril',['Os dias ficam iguais. O biscoito tem bichos, e você aprende a batê-lo na madeira antes de comer. A água do barril ficou verde e tem gosto de ferro.','Numa terça-feira, ou no que parece uma terça-feira, um grumete que tossia desde Cabo Verde para de tossir. Enrolam-no num pano de vela velho. O sino de bordo toca devagar, e o mar o aceita sem ruído.','Afonso não come há dois dias. Diz que não tem fome.'],()=>[
+ {t:'Dividir o seu biscoito com ele',do(){S.af++;say(P('Ele come de costas para você, como quem tem vergonha.'))}},
+ {t:'Comer sozinho',do(){say(P('Ninguém ali reparte nada. Você também não.'))}}],['F5','Seguir viagem']);
+frag('F5','As ervas','mar','tarde',['Um grito do castelo de proa, e todos correm para a borda. Na água, ervas compridas, enroladas, à deriva. Um marinheiro velho as pesca com um croque e as segura no ar como quem mostra um peixe.','— Botelho — diz. — E aquelas ali, rabo-de-asno.','Ninguém diz terra. Ninguém precisa.','Você abre o caderno pela primeira vez.'],()=>[
+ ['fato','21 de abril. Ervas no mar.'],['fe','21 de abril. Ervas no mar. Terra perto, graças a Deus.'],['duvida','21 de abril. Ervas no mar. Os marinheiros dizem que é terra.']].map(([v,t])=>({t:'“'+t+'”',do(){S.voz=v;if(v==='fe')rp(1);nota(t);S.data='21 de abril';say(P('A tinta demora a secar. Você sopra a página, e o mar sopra junto.'))}})),['M0','Descer ao porão']);
+
+L.M0={nome:'Porão da nau',parte:'Porão',enter(){S.luz='porao';S.data='22 de abril';S.turno='vésperas';
+ say(P('De manhã houve aves, grandes e escuras, que os marinheiros chamaram fura-buxos e que não pousaram em parte nenhuma. Depois mandaram os degredados para baixo, e a escotilha se fechou.',
+ 'Agora é tarde. Escuro. Cheiro de água parada, de corda molhada, de gente. A nau range como um animal cansado. Lá em cima, passos correm de uma borda à outra, e alguém grita uma palavra que você demora a entender: terra.',
+ 'Afonso levanta a cabeça do saco de estopa. Faz o sinal da cruz devagar, como quem conta moedas.',
+ 'Pela fresta da escotilha entra uma lâmina de luz. Nela, a poeira gira.'),'')},
+ verbos(){if(F('m0fim'))return[];return[
+ ['Ouvir',()=>say(P('Os gritos se multiplicam. Alguém diz monte. Alguém diz Páscoa. Depois, por um instante, todos se calam ao mesmo tempo, como se a terra pudesse ouvir.'))],
+ ['Falar',[{t:'A Afonso',visto:F('af1'),do(){set('af1');say(P({confia:'— Vão deixar alguns de nós lá. — Ele diz <i>nós</i> e olha para você.',desconfia:'Ele não diz nada. Vira-se para a parede.',neutro:'— É terra ou é castigo?'}[confia()]))}}]],
+ ['Fazer',[{t:'Subir a escada',visto:F('esc'),do(){set('esc');say(P('A escotilha está trancada por fora. Pela madeira, você ouve alguém rir, aliviado, como quem chora.'))}},
+  ...(F('n22')?[]:[{t:'Abrir o caderno',do(){set('n22');const t=voz({fato:'22 de abril. Terra.',fe:'22 de abril. Terra. Louvado seja.',duvida:'22 de abril. Gritam terra.'});nota(t);say(P(`Você escreve quase sem ver a página: <i>${t}</i>`))}}])]],
+ ['Esperar',()=>{set('m0fim');say(P('Os dias seguintes passam no porão. A nau anda devagar ao longo da costa, depois para. Ancora. Você conta os dias pela luz que entra na fresta, e perde a conta.'))}]]},
+ saidas:()=>F('m0fim')?[{t:'Acordar',to:'M2'}]:[{t:'A escada para o convés',nao:'Trancada por fora.'}]};
+
+L.M2={nome:'Porão da nau',parte:'Nau e batel',enter(){S.luz='porao';S.data='25 de abril, talvez';S.turno='manhã';
+ say(P('A luz entra pela escotilha em fatias, e com ela um cheiro que não é de mar: folha molhada, fumaça de lenha verde. Há dias a nau não balança. Ancorada, ela só range, como quem se acomoda.',
+ 'Afonso Ribeiro está sentado no chão, de costas para o cavername, remendando uma camisa com fio de estopa. Os dedos dele não erram. Os olhos, sim: a cada ponto, sobem para a escada.','Lá em cima, alguém diz o seu nome.'),'')},
+ verbos:()=>[
+ ['Olhar',[olha('afonso','Afonso','A barba cresceu desigual, mais grossa de um lado. Ele remenda a camisa como se fosse a última coisa que lhe pertence.'),
+  olha('trouxa','A sua trouxa','Uma camisa de linho e meio biscoito duro. '+(comRosario()?'No pescoço, o rosário do Restelo. ':'O pescoço, vazio. ')+'É tudo.'),
+  olha('cav','O cavername','Na madeira, à altura de um homem sentado, há cruzes riscadas a faca. Algumas têm iniciais. Uma tem só um traço, recomeçado muitas vezes.',()=>cod('Degredo'))]],
+ ['Ouvir',()=>say(P('Passos, cordas, uma galinha que protesta em algum lugar do convés. E por baixo de tudo, distante, um som que você não sabe nomear: vozes que sobem e descem juntas, vindas da terra.'))],
+ ...(F('af2')?[]:[['Falar',[{t:'A Afonso',do(){say(P('— Dizem que vão deixar dois de nós — diz ele, sem levantar os olhos do pano.'));S.q='af2'}}]]]),
+ ...(F('trouxa')?[]:[['Pegar',[{t:'A trouxa',do(){set('trouxa');S.inv.camisa=1;S.inv.biscoito=1;say(P('Você amarra a camisa em volta do biscoito. Pesa menos do que devia.'))}}]]]),
+ ['Esperar',()=>{if(!F('esp2')){set('esp2');say(P('A voz chama de novo, mais áspera.'))}else{rp(-1);say(P('Um marinheiro desce e o puxa pelo braço.'));S.q='puxado'}}]],
+ saidas:()=>[{t:'Subir a escada e descer pelo costado',to:'M3'}]};
+Q.af2=()=>[
+ {t:'“Não sei mais do que você.”',do(){set('af2');say(P('Afonso volta à costura.'))}},
+ {t:'“Talvez a terra seja melhor que Lisboa.”',do(){set('af2');S.af++;say(P('Afonso ri. É a primeira vez que você o vê rir, e dura pouco.'))}},
+ {t:'“Que fiquem os outros.”',do(){set('af2');S.af--;say(P('Afonso não responde. O fio arrebenta, e ele recomeça o ponto.'))}}];
+
+Q.puxado=()=>[{t:'Descer pelo costado',do(){vai('M3')}}];
+const ordem=()=>{if(S.lista)return;S.lista=1;S.resp={};$('abrir').classList.add('novo');say(P('— Vais com eles — diz o mestre. — Dorme onde dormirem. Vê o que comem, o que guardam e se têm ouro. Volta quando ouvires a trombeta.'))};
+L.M3={nome:'Batel',parte:'Nau e batel',enter(){S.luz='mar';set('monte');
+ say(P('Seis homens aos remos, o mestre à popa, você espremido entre um barril de água vazio e uma caixa de miudezas para a troca. Os remos entram na água sem ruído. A água é tão clara que a sombra do batel corre no fundo, sobre a areia, como um peixe grande que os acompanha.','À frente, a praia. Atrás da praia, a mata. Atrás da mata, o monte, redondo, azulado, indiferente.'),'')},
+ verbos:()=>[
+ ['Olhar',[olha('agua','A água','Peixes miúdos se abrem diante do batel e se fecham depois dele, como uma porta.'),
+  olha('caixa','A caixa de miudezas','Guizos, espelhos pequenos, contas de vidro, carapuças vermelhas dobradas. Coisas que em Lisboa ninguém guardaria.'),
+  olha('monte','O monte','Os pilotos o chamaram Monte Pascoal, por ser semana de Páscoa. Daqui, ele não parece ter nome nenhum.'),
+  olha('praia','A praia','Há gente na areia. Muitos. Alguns entram na água até a cintura para ver o batel chegar.')]],
+ ['Ouvir',()=>say(P('Dois remadores conversam sem parar de remar.','— O velho apontou pro colar do capitão e depois pra terra. Tem ouro lá, homem.','— Tem o que a gente quer que tenha.','O mestre manda calar. Eles calam. O remo continua dizendo a mesma coisa.'))],
+ ...(S.lista?[]:[['Falar',[{t:'Ao mestre do batel',do:ordem}]]]),
+ ...(F('remo')&&F('guizo')?[]:[['Pegar',[...(F('remo')?[]:[{t:'Um remo',do(){set('remo');rp(1);say(P('O remador mais velho cede o lugar sem dizer nada. A madeira está quente das mãos dele.'))}}]),
+  ...(F('guizo')?[]:[{t:'Algo da caixa de miudezas',do(){set('guizo');S.inv.guizo=1;if(Math.random()<.5){rp(-1);say(P('Um guizo. Ele tilinta uma vez na sua mão, e o mestre vira a cabeça. Não diz nada. Vai se lembrar.'))}else say(P('Um guizo. Você o fecha na mão antes que ele fale.'))}}])]]])],
+ saidas:()=>[{t:'Saltar na água rasa',antes(){if(!S.lista)set('gritou')},to:'C1'}]};
+
+const nT=(k,a,b)=>S.w[k]?b:a;
+L.C1={nome:'Praia',tupi:'parana',parte:'Praia',enter(){
+ if(S.turno==='manhã'){S.luz='praia';
+  say(P('A água fria morde até os joelhos, depois só até os tornozelos, depois a areia, tão clara que dói nos olhos.','Eles estão por toda parte. Homens de cabelo cortado rente sobre as orelhas, o corpo pintado de vermelho e de preto, alguns com um osso branco atravessado no lábio de baixo. Ninguém traz arma na mão. Os arcos ficaram deitados na areia, perto, como cães que obedecem.','Um rapaz se aproxima mais que os outros. Toca a manga da sua camisa, puxa de leve, solta. Depois toca o próprio braço, no mesmo lugar, e ri.'),'');
+  if(F('gritou')&&!S.lista){say(P('O mestre, com água pelas canelas, o segura pelo ombro.'));ordem()}
+ }else praiaTarde()},
+ verbos(){const m=S.turno==='manhã';return[
+ ['Olhar',[olha('rapaz','O rapaz do osso no lábio','Tem a sua idade, ou menos. Olha para você como se você fosse a coisa mais estranha que o mar já trouxe. Talvez seja.'),
+  olha('canoas','As canoas','Três, puxadas para a areia, cavadas num só tronco. Uma delas tem a proa queimada, de propósito.'),
+  olha('mar','O mar','Daqui, as naus parecem pousadas no horizonte, e não sobre a água.')]],
+ ['Ouvir',()=>{say(P(m?'O rapaz aponta para o batel e diz uma palavra, depois aponta para você e diz a mesma.':'O rapaz olha o batel, já pequeno, e diz uma palavra. Depois aponta para você e diz a mesma.',`— ${T('karaiba')}`,'Aponta o mar inteiro, com um gesto largo.',`— ${T('parana')}`));ouve('karaiba');ouve('parana')}],
+ ['Apontar',[aponta('O mar','o mar','parana'),aponta('Uma canoa','uma das canoas','ygara'),aponta('Os homens da praia','os homens sentados na areia','aba'),aponta('O monte','o monte, atrás da mata','ybytyra'),aponta('O seu próprio peito','o próprio peito','karaiba')]],
+ ...dar()]
+ .concat([['Esperar',()=>{if(m&&!F('velho'))S.f.nC1=9;else if(m)tarde();else gasta(3)}]])},
+ saidas(){const m=S.turno==='manhã';return[
+  m?{t:'Ao longo da água, até onde o rio encontra o mar',nao:'O mestre ainda está na praia, e o rapaz não tem pressa. Espere.'}:{t:`Seguir o rapaz ao longo da água, até ${nT('y','o rio','o ’y')}`,to:'C3',curto:1},
+  {t:`Pela trilha, em direção ao ${nT('ybytyra','Monte','ybytyra')}`,nao:m?'Os homens de armas fazem que não.':'O rapaz faz que não e aponta para o outro lado, onde o rio encontra o mar.'},
+  ...(m&&!F('voltar')?[{t:'De volta ao batel',do(){set('voltar');rp(-1);say(P('— Tu ficas! — grita o mestre, da água. Os remadores olham para outro lado.'))}}]:[])]},
+ depois(){if(S.turno==='manhã'&&!F('velho')&&(S.f.nC1=(S.f.nC1||0)+1)>=2&&!S.q){set('velho');
+  say(P('O velho vem pela praia devagar, como quem já sabe aonde vai. Os marinheiros se cutucam: dizem que foi ele quem dormiu a bordo numa das primeiras noites.',
+  comRosario()?'Ele para diante de você. Olha o rosário. Toma uma conta de osso entre dois dedos, com cuidado, como quem segura um inseto vivo. Depois a solta e aponta para o interior, para o monte azul. Depois para a conta, outra vez.':'Ele para diante de você. Olha a sua camisa. Toma a barra do pano entre dois dedos, com cuidado, como quem segura um inseto vivo. Depois a solta e aponta para o interior, para o monte azul. Depois para o pano, outra vez.',
+  'O mestre do batel prende a respiração.','— Que diz ele? — pergunta, baixo.'));S.q='velho'}}};
+const dar=()=>{const i=[];
+ if(S.inv.biscoito)i.push({t:'O biscoito, ao rapaz',do(){S.inv.biscoito=0;rt(1);say(P('O rapaz morde, mastiga, cospe na areia com uma careta. Os outros riem. Ninguém se ofende.'))}});
+ if(S.inv.rosario)i.push({t:'O rosário, ao rapaz',do(){S.inv.rosario=0;rt(1);say(P('Ele o põe no pescoço, olha as contas de osso de perto, depois aponta para o osso do próprio lábio.'))}});
+ if(S.inv.guizo)i.push({t:'O guizo, ao rapaz',do(){S.inv.guizo=0;rt(1);say(P('Ele o sacode junto ao ouvido, encantado, e corre para mostrar aos outros.'))}});
+ return i.length?[['Dar',i]]:[]};
+const velhoFim=()=>{say(P('Quando você se vira, o velho já está longe, na linha da maré. Ninguém perguntou a ele.'));cod('O gesto');
+ nota(F('ouro')?voz({fato:'O velho apontou o monte.',fe:'Ouro no interior, se Deus quiser.',duvida:'Eu disse que era ouro. Não era o que ele dizia.'}):voz({fato:'O velho apontou o monte.',fe:'O velho apontou o monte. Deus sabe por quê.',duvida:'Não sei o que ele apontou.'}))};
+Q.velho=()=>[
+ {t:'“Diz que há ouro lá dentro.”',do(){set('ouro');rp(2);say(P('O mestre sorri pela primeira vez. Repete a frase a outro homem, e o outro a repete a um terceiro. Quando chega à nau, já é verdade.'));velhoFim()}},
+ {t:'“Diz que há mais disto lá.”',do(){say(comRosario()?P('Você mostra a conta de osso.','— Ossos — diz o mestre, e ri sem alegria.'):P('Você mostra a barra da camisa.','— Pano — diz o mestre, e cospe na areia.'));velhoFim()}},
+ {t:'“Não sei o que ele diz.”',do(){rp(-1);say(P('— Então para que te trouxemos? — diz o mestre.'));velhoFim()}}];
+const praiaTarde=()=>{S.luz=S.turno==='tarde'?'tarde':'ocaso';say(P('O batel já voltou para a nau. A praia ficou maior e mais quieta. Na linha da maré, as pegadas de botas se misturam às de pés descalços, e a água vem apagando umas e outras sem escolher.'),'')};
+const tarde=()=>{S.turno='tarde';S.passos=3;S.log=[];praiaTarde()};
+const gasta=n=>{if(S.turno!=='tarde')return;S.passos-=n;if(S.passos<=0){S.turno='fim de tarde';S.luz='ocaso';say(P('A luz baixa de repente e fica vermelha. O rapaz olha o sol, olha você, e aponta a trilha.'))}};
+
+L.C3={nome:'Foz do rio',tupi:'y',parte:'Rio',enter(){S.luz=S.turno==='tarde'?'tarde':'ocaso';
+ if(F('afogou')&&!F('voltou')){set('voltou');S.turno='fim de tarde';S.luz='ocaso';
+  say(P('Alguém aperta o seu peito com as duas mãos, com força, e a água sai pela boca, quente. O céu está mais baixo do que antes. É fim de tarde.','O rapaz está ajoelhado na areia da margem, molhado até o pescoço. Os meninos fazem roda e não riem.','Ele diz uma palavra que você nunca ouviu. Não aponta para nada ao dizê-la, só para você.'),'');
+  if(F('caderno')){S.notas.forEach(n=>n.b=1);if(S.lista)S.lista=2;say('A água entrou no caderno.','nota')}return}
+ say(P('O rio chega ao mar sem pressa e, na última curva, perde a cor: a água escura da mata se desfaz em verde, depois em azul. Na barra, onde as duas águas se encontram, a superfície se encrespa em pequenas ondas que não vão a lugar nenhum.','Mulheres enchem cabaças na parte rasa, de costas para o mar. Meninos mergulham mais adiante, perto da barra, e voltam à tona gritando.','O rapaz se agacha, bebe na concha das mãos e olha para você, esperando.'),'')},
+ verbos(){const v=[
+ ['Olhar',[olha('mulh','As mulheres','Uma delas aponta para a sua barba e diz algo às outras. Todas riem. Você não sabe se é de graça ou de nojo. Talvez elas também não.'),
+  olha('men','Os meninos','Atravessam a barra a nado, de uma margem à outra, como quem cruza uma rua.'),
+  olha('barra','A barra','No meio, a água muda de cor e de humor. Os meninos não param ali. Passam depressa.')]],
+ ['Ouvir',()=>{say(P('O rapaz enche a mão e a ergue diante do seu rosto.',`— ${T('y')}`,`Um menino grita da água alguma coisa, bate no próprio peito, e os outros repetem, rindo: ${T('kunumi','!')}`));ouve('y');ouve('kunumi')}],
+ ['Apontar',[aponta('A água','a água','y'),aponta('Os meninos','os meninos','kunumi'),aponta('Uma das mulheres','uma das mulheres','kunha')]]];
+ const f=[];
+ if(!F('bebeu'))f.push({t:'Beber do rio',do(){set('bebeu');rt(1);say(P('A água tem gosto de folha e de terra. O rapaz aprova com a cabeça.'))}});
+ if(!F('cabaca'))f.push({t:'Oferecer ajuda às mulheres',do(){set('cabaca');say(P('Uma delas lhe entrega uma cabaça cheia, para ver o que você faz. É mais pesada do que parece, e redonda de um jeito que foge das mãos.'));S.q='cabaca'}});
+ if(S.turno==='tarde'){if(!F('afogou'))f.push({t:'Atravessar a barra a nado com os meninos',do(){say(P('Você entra até a cintura. O rapaz segura o seu braço. Olha para o meio da barra, olha para você. Depois solta.'));S.q='barra'}});
+ if(!F('rasa'))f.push({t:'Atravessar pela parte rasa, com o rapaz',do(){set('rasa');say(P('A água não passa dos joelhos. Os meninos imitam o seu jeito de andar, com os braços abertos, e caem uns sobre os outros. Do outro lado há mais areia, igual. Vocês voltam.'));gasta(1)}})}
+ if(f.length)v.push(['Fazer',f]);
+ if(S.turno==='tarde')v.push(['Esperar',()=>{if(!F('canoa')){set('canoa');say(P('Os meninos param de nadar, todos ao mesmo tempo. Ficam com a água pelo peito, quietos, olhando rio acima.','Desce uma canoa pequena, menor que as da praia, sem ninguém dentro. Não vem à deriva. Vem pelo meio do rio, reta, na velocidade de quem rema sem pressa. No fundo, uma cuia emborcada. Na borda, presa por um fio, uma pena vermelha.','As mulheres pousam as cabaças e viram de costas para a água. O rapaz do osso no lábio também.'));S.q='canoa'}else gasta(3)}]);
+ return v},
+ saidas:()=>[{t:'Pela trilha das roças, de costas para o mar',to:'A4',longo:1},...(S.turno==='tarde'?[{t:`De volta pela areia, até ${nT('parana','a praia','o paranã')}`,to:'C1',curto:1}]:[])]};
+Q.cabaca=()=>[
+ {t:'Carregá-la até a margem, devagar',do(){rt(1);say(P(`Você a pousa sem derramar. A mulher examina a água, examina você, e diz uma palavra às outras, batendo no próprio peito, como quem se apresenta por todas: — ${T('kunha')}`));ouve('kunha')}},
+ {t:'Equilibrá-la na cabeça, como elas',do(){say(P('Ela dura três passos. A água desce pelas suas costas, e o riso das mulheres chega até a barra.'))}}];
+Q.barra=()=>[
+ {t:'Nadar',do(){set('afogou');S.mortes++;say(P('Os primeiros braços são fáceis. Depois a água deixa de ser água e vira mão: puxa para baixo e para fora, para o mar. Você vê os pés dos meninos lá em cima, contra a luz, muito longe. Um sino, em algum lugar, começa a tocar.'));S.q='afunda'}},
+ {t:'Voltar para a margem',do(){say(P('Os meninos assobiam. O rapaz não comenta.'))}}];
+Q.afunda=()=>[{t:'Soltar o ar',do(){vai('E1')}}];
+const canoaFim=(k)=>{say(P('Um menino mergulha. Outro grita. As mulheres enchem as cabaças. A tarde recomeça do ponto em que tinha parado.'));cod('A canoa');
+ nota(k?'':voz({fato:'Uma canoa vazia desceu o rio.',fe:'Uma canoa vazia. Rezei.',duvida:'Uma canoa vazia. Não sei se estava vazia.'}))};
+Q.canoa=()=>[
+ {t:'Virar de costas, como eles',do(){rt(1);say(P('Você ouve a canoa passar. Não faz mais barulho que uma folha. Mesmo assim, você sabe o instante exato em que ela passa.'));canoaFim(1)}},
+ {t:'Olhar até ela sumir',do(){say(P('Na barra, onde a água puxa para baixo, ela não balança. O mar a recebe e continua igual. Quando você se vira, ninguém pergunta o que viu.'));canoaFim()}},
+ {t:'Entrar na água para alcançá-la',do(){rt(-1);say(P('O rapaz segura o seu braço com uma força que você não esperava. Está de costas para o rio e não se vira. Só solta quando a canoa já passou.'));canoaFim()}}];
+
+L.E1={nome:'',parte:'Morte',enter(){S.luz='nada';S.f.turnoAntes=S.turno;S.turno='';
+ say(P('Água sem fundo e sem cor. Você não nada; é levado. Não há frio. Não há ar, e não faz falta.','De um lado, muito longe, um sino dobra a finados. Do outro, chocalhos, e um canto que você reconhece pela metade: é o mesmo que ouviu do porão.',
+ `As duas vozes chamam o mesmo nome: ${esc(S.nome)}.`,S.rp>S.rt?'O sino o pronuncia direito. Os chocalhos, não.':S.rt>S.rp?'Os chocalhos o pronunciam como o rapaz pronunciou, mal e com carinho. O sino erra uma sílaba.':'As duas vozes o pronunciam direito, cada uma à sua maneira.'),'');S.q='morte'},verbos:()=>[],saidas:()=>[{t:'Abrir os olhos',to:'C3'}]};
+Q.morte=()=>[
+ {t:'Ouvir o sino',do(){rp(1);say(P('Você vira o rosto para o sino. Ele não para de tocar por isso.'))}},
+ {t:'Ouvir os chocalhos',do(){rt(1);say(P('Você vira o rosto para os chocalhos. O canto muda de tom, como quem abre espaço numa roda.'))}},
+ {t:'Esperar',do(){say(P('As duas vozes se cansam antes de você.'))}}];
+
+L.A4={nome:'Roça',tupi:'ko',get parte(){return S.turno==='amanhecer'?'Roça':'Taba'},enter(){
+ if(S.turno!=='amanhecer'){S.turno='fim de tarde';S.luz='ocaso';say(P('A trilha atravessa uma clareira de troncos queimados. Entre eles, hastes finas, da altura de um homem, com folhas abertas como mãos. Não há cerca, nem marco, nem dono à vista. A terra ainda cheira a cinza.','O rapaz não para. Você também não.'),'');return}
+ S.luz='aurora';S.data='26 de abril, talvez';
+ say(P('A luz entra baixa e verde. As mulheres já estão ali, curvadas, as pernas sujas de terra até os joelhos. Arrancam raízes grossas, cascudas, e as empilham em cestos. Uma menina carrega um irmão menor nas costas, preso por uma faixa, e trabalha assim mesmo.','O rapaz lhe entrega um pau de ponta endurecida no fogo e aponta o chão.'),'')},
+ verbos(){const cinza=olha('cinza','As cinzas','Queimaram a mata para plantar. Fazem de propósito o que, em Portugal, seria castigo.');
+ if(S.turno!=='amanhecer')return[['Olhar',[cinza]]];
+ const f=[];
+ if((S.f.raiz||0)<3)f.push({t:['Arrancar uma raiz','Tentar outra raiz','Tentar mais uma'][S.f.raiz||0],do(){const n=S.f.raiz=(S.f.raiz||0)+1;
+  if(n===1)say(P('Você puxa. A haste sai na sua mão, sozinha. A raiz fica.'));else if(n===2)say(P('Você cava em volta, puxa. Ela quebra ao meio, com um estalo úmido. A menina ri para dentro do ombro do irmão.'));
+  else{rt(1);say(P(`Você cava mais fundo, solta a terra com os dedos, espera. Ela vem inteira. Uma mulher a toma da sua mão, vira de um lado, vira do outro.`,`— ${T('katu')}`));ouve('katu',3)}}});
+ if(F('caderno')&&!S.resp.comem)f.push({t:'Anotar o que comem',do(){say(P('A lista do capitão pede o que comem. A página ainda está em branco, e as suas unhas estão pretas de terra.'));S.q='comem'}});
+ if(F('ouviuA4')&&!F('reviu')&&F('caderno'))f.push({t:'Rever no caderno o que quer dizer ereîupe',do(){say(P('No caderno, a sua letra diz: <i>ereîupe, quem és tu?</i> Você molha a pena.'));S.q='glosa'}});
+ return[['Olhar',[olha('raizes','As raízes','Brancas por dentro, quando quebradas. Uma seiva leitosa escorre pelos dedos. Ninguém as come cruas.'),cinza]],
+ ['Ouvir',()=>{set('ouviuA4');say(P('Uma mulher chega pela trilha, atrasada, com um cesto vazio. As outras param e uma delas pergunta, alto:',`— ${T('ereiupe','?')}`,'E a recém-chegada, sem nem olhar:','— <i>[Pá, aîur.]</i>','Todas a conhecem. Ninguém perguntou quem ela era.'))}],
+ ['Apontar',[aponta('A roça inteira','a clareira inteira','ko'),aponta('As raízes no cesto','as raízes no cesto','manioka')]],
+ ...(f.length?[['Fazer',f]]:[]),
+ ['Esperar',()=>{say(P('Da praia, abafada pela distância, uma trombeta. Duas vezes. Depois silêncio.','As mulheres levantam a cabeça e olham para você, não para a praia.'));S.q='trombeta'}]]},
+ saidas:()=>S.turno==='amanhecer'?[{t:'A trilha de volta à praia',nao:'Ninguém chamou ainda.'}]:[{t:'Pela trilha, atrás do rapaz',to:'A1',curto:1}]};
+Q.comem=()=>[
+ {t:'“Raízes de uma planta que cultivam em roças queimadas.”',do(){S.resp.comem='Raízes de uma planta que cultivam em roças queimadas.';cod('Roça');say(P('Você sopra a tinta. Uma das mulheres espia a página, não vê ali raiz nenhuma, e volta ao trabalho.'))}},
+ {t:'“Não lavram nem criam; vivem do que a terra dá.”',do(){S.resp.comem='Não lavram nem criam; vivem do que a terra dá.';rp(1);cod('Roça');say(P('É uma boa frase. Você a escreve com as mãos sujas de roça.'))}}];
+Q.glosa=()=>['estás bem?','vieste?','de onde és?'].map(g=>({t:'“'+cap(g)+'”',do(){set('reviu');S.w.ereiupe=g;say(P(`Você risca a linha antiga e escreve ao lado: <i>ereîupe, ${g}</i>`))}}));
+const acaba=t=>{S.fim=t;say(P(t))};
+Q.trombeta=()=>[
+ {t:'Ir até a praia agora',do(){rp(1);acaba('Você desce a trilha correndo. Atrás, ninguém diz o seu nome.')}},
+ {t:'Terminar a raiz que começou',do(){rt(1);acaba('A trombeta toca uma terceira vez. Você arranca a raiz inteira antes de ir.')}},
+ {t:'Fingir que não ouviu',do(){rp(-2);acaba('A trombeta não toca mais. As mulheres voltam ao trabalho, e você com elas.')}}];
+
+L.A1={nome:'Terreiro da aldeia',tupi:'okara',parte:'Taba',enter(){S.luz='ocaso';
+ say(P('A trilha se abre de repente, e a mata recua em círculo, como se tivesse sido empurrada. No meio, um terreiro de chão batido. Em volta, nove ou dez casas, tão compridas que cada uma parece uma nau virada de quilha para o céu, coberta de folhas.','O fogo já está aceso. A fumaça sobe reta, sem vento. Crianças param de correr para olhar. Um cão magro late uma vez e desiste.','Então as mulheres vêm. Três, depois cinco. Sentam você numa rede, cercam a rede, cobrem o rosto com as mãos e começam a chorar alto, todas juntas, um choro com palavras dentro, que sobe e desce como o canto que você ouviu do porão.'),'');S.q='choro'},
+ verbos(){const n=S.turno==='noite',f=[];
+ if(!F('comida'))f.push({t:'Comer o peixe e a farinha',do(){set('comida');rt(1);say(P('A farinha seca a boca; o peixe é bom. O rapaz ri de você engasgado e lhe passa uma cuia de água.'))}},{t:'Recusar a comida',do(){set('comida');rt(-1);say(P('O prato fica entre vocês até esfriar.'))}});
+ if(F('caderno')&&S.lista&&!S.resp.ouro)f.push({t:'Anotar se têm ouro',do(){say(P('Você abre o caderno sobre o joelho. Nos pescoços à sua volta há dentes, conchas, sementes.'));S.q='ouroA1'}});
+ return[
+ ['Olhar',[olha('casas','As casas','Não têm paredes divididas. Uma casa é uma aldeia dentro da aldeia.'),olha('fogo','O fogo','Peixe enrolado em folhas, sobre um jirau de varas. O cheiro chega antes da fumaça.'),
+  olha('maior','A casa maior','Um homem de cocar está sentado à porta. Não olha para você. Isso também é uma forma de olhar.'),olha('enf','Os enfeites','Colares de dentes, de contas de concha, de sementes pretas. Nenhum brilha como ouro.')]],
+ ['Ouvir',()=>{say(P('O rapaz aponta o terreiro, a roda de casas, o fogo, e diz uma palavra para cada coisa.',`— ${T('okara')} ${T('taba')} ${T('tata')}`));['okara','taba','tata'].forEach(k=>ouve(k))}],
+ ['Apontar',[aponta('O terreiro','o chão batido','okara'),aponta('A roda de casas','a roda inteira de casas','taba'),aponta('Uma das casas','uma das casas','oka'),aponta('O fogo','o fogo','tata'),aponta('O jirau','o que assa no jirau','pira'),...(F('o-maior')?[aponta('O homem de cocar','o homem de cocar, com o queixo','morubixaba')]:[])]],
+ ...(f.length?[['Fazer',f]]:[]),
+ ...(n?[]:[['Esperar',()=>{S.turno='noite';S.luz='noite';say(P('A luz acaba de uma vez. O fogo fica. O rapaz se levanta, sacode a areia das pernas e olha para trás, para ver se você vem.'))}]])]},
+ saidas:()=>[S.turno==='noite'?{t:`Seguir o rapaz até ${nT('oka','a casa onde vão dormir','a oka onde vão dormir')}`,to:'A3',curto:1}:{t:'Até a casa onde vão dormir',nao:'Ainda há luz, e o rapaz está bem onde está. Espere.'},
+  {t:'Aproximar-se da casa maior',visto:F('porta'),do(){set('porta');say(P('Um homem se levanta e fica na porta, sem hostilidade, até você desistir.'))}}]};
+Q.choro=()=>{const fim=()=>cod('Saudação lacrimosa');return[
+ {t:'Ficar imóvel, de olhos baixos, até que termine',do(){rt(1);say(P('Termina como começou, de uma vez. Uma delas enxuga o rosto com as costas da mão e lhe sorri, como se nada tivesse acontecido.'));fim()}},
+ {t:'Chorar também',do(){rt(2);say(P('Você não sabe se finge. Depois de um tempo, já não importa.'));fim()}},
+ {t:'Tocar o ombro de uma delas, para consolá-la',do(){rt(-1);say(P('Ela se afasta, e o choro se desfaz em constrangimento.'));fim()}},
+ {t:'Levantar-se da rede',do(){rt(-2);say(P('As mulheres param de uma vez. Ninguém diz nada.'));fim()}}]};
+Q.ouroA1=()=>[
+ {t:'“Ouro: nenhum.”',do(){S.resp.ouro='Nenhum.';say(P('A palavra fica pequena no meio da página.'))}},
+ {t:'“Ouro: talvez mais para o interior.”',do(){S.resp.ouro='Talvez mais para o interior.';rp(1);say(P('Você escreve <i>talvez</i> com cuidado. É a palavra mais bem desenhada da página.'))}}];
+
+L.A3={nome:'Casa de dormir',tupi:'oka',parte:'Taba',enter(){S.luz='noite';S.turno='noite';
+ say(P('A oca é comprida e baixa. Redes atadas aos esteios, uma acima da outra, como velas recolhidas de uma nau sem mar. Entre elas, pequenos fogos que respiram. A fumaça fica rente ao chão e arde nos olhos.','Ninguém dorme de verdade. Há risos abafados, uma criança que tosse, alguém que canta uma frase só, repetida, até que a frase vire respiração.','Um homem velho se senta na rede ao lado da sua. É o da praia. Olha para você por muito tempo. Depois pergunta:',`— ${T('ereiupe','?')}`,'O tom sobe no fim. É uma pergunta.'),'');
+ S.w.ereiupe=W.ereiupe[1];say(F('caderno')?'No caderno, você arrisca: <b>ereîupe</b>, “quem és tu?”.':'Você arrisca um sentido: <b>ereîupe</b>, “quem és tu?”.','nota');S.q='ereiupe'},
+ verbos:()=>[
+ ['Olhar',[olha('rede','A rede','É trançada de fios de algodão, mais macia do que qualquer cama em que você já dormiu. Isso o incomoda mais do que deveria.'),
+  olha('velho','O velho','Tem o corpo marcado de riscos finos, em fileiras, do ombro ao cotovelo. Cada risco parece contar alguma coisa.'),
+  olha('fresta','A fresta do teto','Por um buraco na palha, a lua. A mesma de Lisboa, e no entanto não.')]],
+ ['Ouvir',()=>say(P('Lá fora, longe, um grito que não é de bicho nem de gente. A oca inteira se cala por um instante. O velho murmura uma palavra que você não guarda.'))],
+ ['Apontar',[aponta('A rede','a rede','ini',1),aponta('A lua, pela fresta','a fresta do teto','iasy',1),{t:'O seu próprio peito',visto:F('kvelho'),do(){set('kvelho');say(P(`Você toca o próprio peito. O velho baixa os olhos, como quem está diante de coisa grande, e diz: — ${T('karaiba')}`));ouve('karaiba')}}]],
+ ['Dormir',()=>{say(P('O batel outra vez, mas sem remadores. Ele anda sozinho, para lugar nenhum. De um lado da água, muito longe, um sino. Do outro, chocalhos. Você acorda antes de saber qual dos dois chamava você.'));S.q='acorda'}]],
+ saidas:()=>[{t:'Sair para o terreiro',visto:F('sair'),do(){set('sair');say(P('O rapaz salta da rede e segura o seu pulso, sério. Ninguém sai à noite.'))}}]};
+Q.ereiupe=()=>[
+ {t:'Dizer o seu nome',do(){say(P(`— ${esc(S.nome)}.`,'O velho repete o nome, mal, e ri.'))}},
+ {t:'Repetir: “Ereîupe?”',do(){say(P('Ele ri mais alto, e outras redes riem junto.'))}},
+ {t:'Ficar calado',do(){rt(-1);say(P('O velho espera, depois se deita.'))}},
+ ...(S.rt>=4?[{t:'Repetir o que o rapaz sussurra da outra rede: “Pá, aîur”',do(){rt(2);set('paaiur');say(P('Você não entende o que diz. O velho entende. Bate no seu ombro e se deita, satisfeito.'))}}]:[])];
+Q.acorda=()=>[{t:'Seguir o rapaz, que já está de pé',do(){S.turno='amanhecer';vai('A4')}}];
+
+/* ---------- Motor ---------- */
+const vai=id=>{S.at=id;S.log=[];S.vb=null;S.q=null;if(!S.vis.includes(id))S.vis.push(id);L[id].enter();S.novas=0;rolar=2};
+const agir=(fn)=>{ultimo=Date.now();const n=S.log.length,at=S.at;fn();if(S.at===at){L[at].depois&&!S.fim&&fn!==0&&L[at].depois();S.novas=S.log.length>n?n:S.log.length-1;if(!rolar)rolar=1}desenha();salva()};
+const escolhe=o=>agir(()=>{S.q=null;S.vb=null;o.do()});
+const sai=o=>agir(()=>{if(o.do){S.vb=null;o.do();return}o.antes&&o.antes();
+ if(o.curto&&S.turno==='tarde'){S.passos--;if(S.passos<=0)S.turno='fim de tarde'}
+ if(o.longo)S.turno='fim de tarde';vai(o.to)});
+const verbo=(v,x)=>{if(typeof x==='function')agir(()=>{S.vb=null;x()});else{S.vb=S.vb===v?null:v;desenha(1)}};
+const nomeLugar=id=>{const l=L[id];return l.tupi&&S.w[l.tupi]?cap(W[l.tupi][0]):l.nome};
+
+let teclas={};
+const desenha=(soAcoes)=>{
+ document.body.dataset.luz=S.luz;
+ $('lugar').textContent=nomeLugar(S.at);
+ $('quando').textContent=[S.data,S.turno].filter(Boolean).join(', ');
+ const nv=S.novas??0;
+ if(!soAcoes)$('log').innerHTML=S.log.map((b,i)=>`<div class="${b.c} ${i<nv&&b.c!=='nota'?'velho':''}" data-i="${i}">${b.h}</div>`).join('');
+ teclas={};const A=$('acts');A.textContent='';$('fim').hidden=!S.fim;
+ if(S.fim)fim();else if(S.q){const o=Q[S.q]();if(o.pede)pedeNome(A);else lista(A,o,escolhe)}
+ else{const vs=L[S.at].verbos();
+  if(vs.length){const d=document.createElement('div');d.id='verbos';vs.forEach(([v,x])=>{const b=document.createElement('button');b.id='v-'+v;const k={Ouvir:'u',Apontar:'a',Esperar:'e',Dormir:'d',Dar:'r'}[v]||v[0].toLowerCase();
+   b.innerHTML=`${v}<kbd>${k}</kbd>`;if(typeof x!=='function')b.setAttribute('aria-expanded',S.vb===v);b.onclick=()=>verbo(v,x);teclas[k]=()=>verbo(v,x);d.append(b)});A.append(d);
+   const ab=vs.find(v=>v[0]===S.vb);if(ab&&typeof ab[1]!=='function')lista(A,ab[1],o=>agir(()=>{o.do()}))}
+  const h=document.createElement('h2');h.textContent='Caminhos';A.append(h);lista(A,L[S.at].saidas(),sai,S.vb?5:0)}
+ mapa();painel();
+ if(rolar===2){scrollTo(0,0);$('lugar').focus({preventScroll:true})}
+ else if(rolar===1){const e=$('log').querySelector(`[data-i="${nv}"]`);if(e){const y=e.getBoundingClientRect().top+scrollY-Math.min(140,innerHeight*.2);scrollTo({top:y,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}$('acts').focus({preventScroll:true})}
+ rolar=0};
+let num=0;
+const lista=(A,o,fn,cont)=>{if(!cont)num=0;o.forEach(x=>{
+ if(x.nao){const d=document.createElement('div');d.className='op fechada';d.innerHTML=`<i aria-hidden="true">·</i><span>${x.t}<em>${x.nao}</em></span>`;A.append(d);return}
+ const n=++num,b=document.createElement('button');b.className='op'+(x.visto?' visto':'');b.id='op-'+n;b.innerHTML=`<i>${n}</i><span>${x.t}</span>`;b.onclick=()=>fn(x);if(n<10)teclas[n]=()=>fn(x);A.append(b)})};
+const pedeNome=A=>{const f=document.createElement('form');f.innerHTML='<label for="nome" style="flex:1 0 100%">Como você se chama?</label><input id="nome" maxlength="24" autocomplete="off" required><button class="cheio">Dizer o nome</button>';A.append(f);
+ const i=f.querySelector('input');i.value=S.tmp||'';i.oninput=()=>{S.tmp=i.value;salva()};
+ f.onsubmit=e=>{e.preventDefault();const n=i.value.trim();if(!n)return;agir(()=>{S.nome=n;S.inv.rosario=1;say(P(`— ${esc(n)}! — Ela atravessou a cidade a pé para chegar a tempo, e o repete mais baixo, já ao seu lado: — ${esc(n)}.`,'Os guardas a deixam passar porque não vale a pena impedir. Ela enfia um rosário de contas de osso no seu pescoço, às pressas, como quem amarra um nó.'));S.q='desp'})};
+ setTimeout(()=>i.focus({preventScroll:true}),0)};
+
+/* ---------- Mapa ---------- */
+const N={M2:[352,58],M3:[322,118],C1:[262,150],C3:[252,232],A4:[166,262],A1:[118,186],A3:[164,112]};
+const AR=[['M2','M3'],['M3','C1'],['C1','C3'],['C1','A1'],['C3','A4'],['A4','A1'],['A1','A3']];
+const V=[['P1',350,40,'Restelo'],['F1',296,96,'Canárias'],['F2',256,152,'São Nicolau'],['F3',222,196,'falta uma nau'],['F4',160,226,'dias iguais'],['F5',98,254,'ervas'],['M0',46,288,'terra']];
+const mapa=()=>{let h='';
+ if(S.at==='E1')h=`<rect width="400" height="320" fill="var(--sea)"/><circle cx="200" cy="160" r="7" fill="var(--ink)"/>`;
+ else{const via=V.findIndex(v=>v[0]===S.at);
+ if(via>=0){const v=V.slice(0,via+1);h=`<rect width="400" height="320" fill="var(--sea)"/><path d="M${v.map(p=>p[1]+' '+p[2]).join('L')}" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="2 6"/>`+
+  v.map((p,i)=>`<circle cx="${p[1]}" cy="${p[2]}" r="${i===via?8:5}" fill="${i===via?'var(--acc)':p[0]==='F3'?'var(--sea)':'var(--ink)'}" stroke="var(--ink)"/><text x="${p[1]-14+(i===6?28:0)}" y="${p[2]+(i===6?-12:5)}" text-anchor="${i===6?'start':'end'}">${p[3]}</text>`).join('')}
+ else{const ss=S.q||S.fim?[]:L[S.at].saidas().filter(x=>x.to),ir={};ss.forEach(x=>ir[x.to]=x);
+  const vis=id=>S.vis.includes(id),mostra=id=>vis(id)||ir[id];
+  h=`<path d="M302 0C288 40 312 84 288 128S276 196 292 236 270 290 280 320H400V0Z" fill="var(--sea)"/>`;
+  if(F('monte'))h+=`<g stroke="var(--ink)" opacity=".22">${Array.from({length:13},(_,i)=>{const a=(-35+i*11)*Math.PI/180;return`<path d="M44 66L${44+520*Math.cos(a)} ${66+520*Math.sin(a)}"/>`}).join('')}</g><path d="M10 74C16 46 28 32 44 32S74 46 80 74Z" fill="var(--ink)"/><text x="10" y="94">${S.w.ybytyra?'Ybytyra':'Monte Pascoal'}</text>`;
+  AR.forEach(([a,b])=>{if(vis(a)&&(vis(b)||ir[b])||vis(b)&&(vis(a)||ir[a]))h+=`<path d="M${N[a]}L${N[b]}" stroke="var(--ink)" stroke-width="1.6" ${vis(a)&&vis(b)?'':'stroke-dasharray="3 5"'}/>`});
+  if(S.lista&&!vis('A1'))h+=`<circle cx="118" cy="186" r="7" fill="none" stroke="var(--ink)" stroke-dasharray="2 3"/><text x="118" y="210" text-anchor="middle">aldeia?</text>`;
+  Object.keys(N).filter(mostra).forEach(id=>{const[x,y]=N[id],aq=id===S.at,n=vis(id)?nomeLugar(id):(L[id].tupi&&S.w[L[id].tupi]?nomeLugar(id):{C1:'praia',C3:'o rio?',A4:'roças?',A1:'aldeia?',A3:'casa?',M3:'batel'}[id]||L[id].nome);
+   const r=ir[id]&&!aq,E={A1:[-13,20],A3:[0,-15],A4:[0,27],C1:[-14,-12],C3:[14,24],M3:[14,6],M2:[0,-15]}[id],an={C1:'end',A1:'end',C3:'start',M3:'start'}[id]||'middle';
+   const nm=id==='M2'?'Nau':id==='A1'&&!S.w.okara?'Terreiro':id==='A3'&&!S.w.oka?'Casa':n;
+   h+=`<g ${r?`class="ir" data-ir="${id}" role="button" tabindex="0" aria-label="Ir: ${esc(ir[id].t)}"`:''}>${r?`<circle cx="${x}" cy="${y}" r="20" fill="transparent" style="fill:transparent"/>`:''}${aq?`<circle cx="${x}" cy="${y}" r="13" fill="none" stroke="var(--acc)" stroke-width="2"/>`:''}<circle cx="${x}" cy="${y}" r="7" fill="${aq?'var(--acc)':vis(id)?'var(--ink)':'var(--pane)'}" stroke="var(--ink)" stroke-width="1.6"/><text x="${x+E[0]}" y="${y+E[1]}" text-anchor="${an}">${nm}</text></g>`})}}
+ $('mapa').innerHTML=h;
+ $('mapa').querySelectorAll('.ir').forEach(g=>{const f=()=>{const o=L[S.at].saidas().find(x=>x.to===g.dataset.ir);if(o){$('painel').classList.remove('on');sai(o)}};g.onclick=f;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();f()}}})};
+
+/* ---------- Caderno ---------- */
+const borra=(t,s)=>[...t].map((c,i)=>/\p{L}/u.test(c)&&((i*7+s*5+t.length)%3===0)?'\u2009·':c).join('');
+const frRP=()=>S.rp>=4?'Os da nau contam com você.':S.rp>0?'Os da nau sabem que você existe.':S.rp===0?'Os da nau o têm por carga.':'Os da nau já o dão por perdido.';
+const frRT=()=>!S.vis.includes('C1')?'Do outro lado, ninguém sabe que você existe. Este lugar ainda está vazio.':S.rt>=5?'Na aldeia, abrem espaço quando você chega.':S.rt>0?'Os da terra o olham e não se afastam.':'Os da terra o observam de longe.';
+const coisas=()=>['rosario:o rosário','camisa:uma camisa de linho','biscoito:meio biscoito','guizo:um guizo'].map(x=>x.split(':')).filter(x=>S.inv[x[0]]).map(x=>x[1]);
+const palavras=()=>Object.keys(W).filter(k=>k in S.w||S.ex[k]);
+const verbete=t=>t==='A canoa'?'Assim escreveram: nenhum cronista registra. Assim se conta: a quem chegou ontem, não se conta.':'Verbete ainda por escrever neste protótipo.';
+const painel=()=>{let h='';
+ if(F('caderno')){h+='<h2>Caderno</h2>'+(S.notas.length?S.notas.map((n,i)=>n.t?`<p class="cad">${n.b?borra(n.t,i):n.t}</p>`:'<p class="cad branco" aria-label="Página em branco"></p>').join(''):'<p>As páginas estão em branco.</p>');
+  if(S.lista){const it=[['onde','Onde dormem',1],['comem','O que comem',0],['guardam','O que guardam',1],['ouro','Se têm ouro',0]];
+   h+='<h3>O que o capitão quer saber</h3><ul class="lista">'+it.map(([k,t,b],i)=>`<li><span>${S.lista===2&&b?borra(t,i):t}</span><span>${S.resp[k]||'—'}</span></li>`).join('')+'</ul>'}}
+ const c=coisas();if(c.length)h+=`<h3>O que você carrega</h3><p>${cap(c.join(', '))}.</p>`;
+ const p=palavras();if(p.length)h+='<h2>Palavras</h2><ul class="lista">'+p.map(k=>`<li><span class="tupi">${W[k][0]}</span><span>${S.w[k]||'ouvida, ainda sem sentido'}</span></li>`).join('')+'</ul>';
+ h+=`<h2>Quem reconhece você</h2><p>${frRP()}</p><p>${frRT()}</p>`;
+ if(S.cod.length)h+='<h2>Códice</h2>'+S.cod.map(t=>`<h3>${t}</h3><p>${verbete(t)}</p>`).join('');
+ $('cad').innerHTML=h};
+
+/* ---------- Fim e tempos ---------- */
+const PARTES=[['Restelo',3],['Travessia',4],['Porão',2],['Nau e batel',3],['Praia',5],['Rio',4],['Morte',2],['Taba',5],['Roça',3]];
+const mm=s=>`${Math.floor(s/60)}:${String(Math.round(s)%60).padStart(2,'0')}`;
+const total=()=>Object.values(S.t).reduce((a,b)=>a+b,0);
+const aprendidas=()=>Object.keys(W).filter(k=>S.w[k]);
+const relato=()=>['Cosmografia de Vera Cruz, protótipo: relato de partida',`Tempo total: ${mm(total())}`,...PARTES.filter(p=>S.t[p[0]]).map(p=>`  ${p[0]}: ${mm(S.t[p[0]])}`),`Palavras de texto exibidas: ${S.lidas}`,`Palavras tupis aprendidas: ${aprendidas().length} de 20 (${aprendidas().map(k=>W[k][0]).join(', ')})`,
+ `Glosa de ereîupe: ${S.w.ereiupe||'nenhuma'} (${S.w.ereiupe==='vieste?'?'corrigida':'errada'})`,`Mortes: ${S.mortes}`,`Reconhecimento português: ${S.rp}; tupi: ${S.rt}`,`Afonso: ${confia()}; Caminha: ${S.cam||'—'}; anunciou ouro: ${F('ouro')?'sim':'não'}; viu a canoa: ${F('canoa')?'sim':'não'}`].join('\n');
+const fim=()=>{const mx=Math.max(...PARTES.map(p=>Math.max(p[1]*60,S.t[p[0]]||0)));const a=aprendidas();
+ $('fim').innerHTML=`<h2>O que você acredita saber</h2><ul class="lista">${a.map(k=>`<li><span class="tupi">${W[k][0]}</span><span>${S.w[k]}</span></li>`).join('')}</ul><p>${a.length} de 20 palavras. Nem todas querem dizer o que você pensa.</p>
+ <h2>Quem reconhece você</h2><p>${frRP()}</p><p>${frRT()}</p>
+ <h2>Quanto tempo levou: ${mm(total())}</h2><p>O traço marca a duração prevista de cada parte. Pausas longas não contam.</p>
+ ${PARTES.filter(p=>S.t[p[0]]).map(p=>`<div class="tempo"><span>${p[0]}</span><div><b style="width:${100*S.t[p[0]]/mx}%"></b><u style="left:${100*p[1]*60/mx}%"></u></div><span>${mm(S.t[p[0]])}</span></div>`).join('')}
+ <div class="linha"><button class="cheio" id="copia" style="text-decoration:none">Copiar relato da partida</button><button id="denovo">Jogar de novo</button></div><pre id="rel" hidden style="white-space:pre-wrap;user-select:all"></pre>`;
+ $('copia').onclick=async()=>{try{await navigator.clipboard.writeText(relato());$('copia').textContent='Copiado'}catch{$('rel').hidden=false;$('rel').textContent=relato()}};
+ $('denovo').onclick=zera};
+setInterval(()=>{if(jogando&&!S.fim&&!document.hidden&&Date.now()-ultimo<150000){const p=L[S.at].parte;S.t[p]=(S.t[p]||0)+1;if(S.t[p]%5===0)salva()}},1000);
+for(const e of['pointerdown','keydown','wheel','touchmove'])addEventListener(e,()=>ultimo=Date.now(),{passive:true});
+
+/* ---------- Início ---------- */
+const salva=()=>{try{localStorage.setItem(CH,JSON.stringify(S))}catch{}window.claude?.hot?.snapshot(()=>({S,jogando}))};
+const mostra=()=>{jogando=true;$('abre').hidden=true;$('jogo').hidden=false;rolar=2;desenha();salva()};
+const comeca=dia=>{S=novo();if(dia){S.nome='Martim';S.inv.rosario=1;S.cam='confia';S.data='22 de abril';set('caderno');nota('21 de abril. Ervas no mar.');nota('22 de abril. Terra.');vai('M2')}else vai('P1');mostra()};
+const zera=()=>{jogando=false;S=novo();try{localStorage.removeItem(CH)}catch{}document.body.dataset.luz='mar';$('jogo').hidden=true;$('abre').hidden=false;$('b-continua').hidden=true;$('confirma').hidden=true;$('painel').classList.remove('on');scrollTo(0,0);window.claude?.hot?.snapshot(()=>({}))};
+$('rumos').innerHTML=Array.from({length:25},(_,i)=>{const a=(i*7.5)*Math.PI/180;return`<path d="M745 262L${745+1500*Math.cos(a)} ${262+1500*Math.sin(a)}"/>`}).join('');
+$('b-comeca').onclick=()=>comeca(0);$('b-dia1').onclick=()=>comeca(1);
+$('abrir').onclick=()=>{$('painel').classList.add('on');$('abrir').classList.remove('novo');$('fechar').focus()};
+$('fechar').onclick=()=>{$('painel').classList.remove('on');$('abrir').focus()};
+$('recomeca').onclick=()=>{$('confirma').hidden=!$('confirma').hidden};$('confirma').onclick=zera;
+addEventListener('keydown',e=>{if(!jogando||e.ctrlKey||e.metaKey||e.altKey||/INPUT/.test(e.target.tagName))return;if(e.key==='Escape'){$('painel').classList.remove('on');return}if($('painel').classList.contains('on'))return;const f=teclas[e.key.toLowerCase()];if(f&&!e.repeat){e.preventDefault();f()}});
+const inicia=d=>{let g=null;try{g=JSON.parse(localStorage.getItem(CH))}catch{}
+ if(d&&d.jogando&&d.S&&L[d.S.at]){S={...novo(),...d.S};mostra();return}
+ if(g&&g.v===1&&L[g.at]&&g.log?.length){const b=$('b-continua');b.hidden=false;b.onclick=()=>{S={...novo(),...g};mostra()}}};
+window.__vc={get S(){return S},relato};
+window.claude?.hot?.ready?window.claude.hot.ready(inicia):inicia(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
