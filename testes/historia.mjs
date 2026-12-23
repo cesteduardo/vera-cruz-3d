@@ -10,7 +10,7 @@ for(const[id,t]of Object.entries(TEXTOS)){const s=lim(t);if(doc.includes(s)){pla
  (s.split(' ').length<=9&&!/[.!?]$/.test(s)?rot:liga).push([id,t,f])}
 if(process.argv[2]==='lista'){console.log(liga.map(([i,t,f])=>i+' | '+f.join(' // ')).join('\n'));console.log('\nROTULOS',rot.map(r=>r[0]+': '+r[1]).join(' · '))}
 // conversa: os trechos somados são o texto original
-import {roteiro} from '../source/conversa.js';H.comeca();let dif=0;for(const id in TEXTOS)for(const sabe of[0,1]){if(sabe)for(const k in H.W)H.S.w[k]=H.W[k][1];else H.S.w={};const t=H.x(id,{k:'parana',a:'o mar'});if(roteiro(t).map(b=>b.h).join(' ')!==t)dif++}
+import {roteiro} from '../source/conversa.js';H.comeca();let dif=0;for(const id in TEXTOS)for(const sabe of[0,1]){if(sabe)for(const k in H.W)H.S.w[k]=H.W[k][1];else H.S.w={};const t=H.x(id,{k:'parana',a:'o mar'});for(const lim of[0,260])if(roteiro(t,lim).map(b=>b.h).join(' ')!==t)dif++}
 console.log(`trechos da conversa: ${dif} diferenças em ${Object.keys(TEXTOS).length} textos`);
 // percurso
 let sem=7;const rnd=()=>(sem=(sem*16807)%2147483647)/2147483647;H.semente(rnd);

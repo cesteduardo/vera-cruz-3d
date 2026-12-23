@@ -1,4 +1,4 @@
-// A praia em 3D só com teclado: chegada, episódio do velho, tarde, trocas, saída para o rio (que segue em texto).
+// A praia em 3D só com teclado: chegada, episódio do velho, tarde, trocas, saída para o rio (que segue sem imagem).
 const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path');const raiz=path.join(__dirname,'..');
 (async()=>{const s=http.createServer((q,r)=>{r.setHeader('content-type','text/html; charset=utf-8');r.end(fs.readFileSync(path.join(raiz,'index.html')))}).listen(0);const er=[];const b=await chromium.launch({args:['--enable-unsafe-webgpu','--use-webgpu-adapter=swiftshader','--enable-features=Vulkan','--disable-gpu-watchdog']});const p=await b.newPage({viewport:{width:640,height:360},reducedMotion:'reduce'});p.on('pageerror',e=>er.push(e.message+(e.stack||'').slice(0,200)));
  await p.goto(`http://localhost:${s.address().port}/?teste`);await p.waitForFunction('document.body.dataset.pronto');await p.click('#b-praia');await p.waitForFunction(()=>document.getElementById('texto').textContent.length>10);
@@ -15,5 +15,8 @@ const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),pat
  console.log('trocas:',JSON.stringify(await p.evaluate(()=>jogo.H.S.inv)));for(let i=0;i<4&&(await est()).tu==='manhã';i++){if((await est()).q==='velho')await p.keyboard.press('3');else await p.keyboard.press('t');await ler()}
  e=await est();console.log('turno:',e.tu,'| luz da cena trocada:',await p.evaluate(()=>jogo.cena.velho.vis===0),'| palavras',e.n);
  await p.keyboard.press('Tab');const ab=await p.evaluate(()=>document.getElementById('painel').classList.contains('on'));await p.keyboard.press('Tab');console.log('Tab abre e fecha o caderno:',ab&&!await p.evaluate(()=>document.getElementById('painel').classList.contains('on')));
- await p.keyboard.press('c');await p.keyboard.press('1');await p.waitForTimeout(200);e=await est();console.log('saída:',e.at,'| em texto:',await p.evaluate(()=>document.body.classList.contains('texto')),'|',e.t);
+ /* ajustes: só texto e de volta; depois recarrega e continua na praia */
+ const cls=()=>p.evaluate(()=>document.body.className+' '+jogo.U.lendo);const marca=()=>p.evaluate(()=>{const x=document.getElementById('a-texto');x.checked=!x.checked;x.dispatchEvent(new Event('input'))});await marca();const c1=await cls();await marca();await p.waitForTimeout(300);console.log('só texto:',c1,'| de volta:',await cls());
+ const an=await p.evaluate(()=>JSON.stringify(jogo.H.S));await p.reload();await p.waitForFunction('document.body.dataset.pronto');await p.click('#b-cont');await p.waitForFunction(()=>jogo.U.aberto);console.log('continua na praia:',await cls(),'| estado igual:',an===await p.evaluate(()=>JSON.stringify(jogo.H.S)));await ler();
+ await p.keyboard.press('c');await p.keyboard.press('1');await p.waitForTimeout(200);e=await est();console.log('saída:',e.at,'| sem imagem:',await p.evaluate(()=>document.body.className),'|',e.t);
  console.log('erros:',er.length,er.slice(0,2),'gpu:',await p.evaluate(()=>jogo.e?jogo.e.erros.length:'-'));await b.close();s.close()})()

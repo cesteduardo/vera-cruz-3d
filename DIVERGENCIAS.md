@@ -54,6 +54,8 @@ O que o mapa mostra e não está no texto do jogo:
 ## Conversa (pedido de Eduardo, no espírito de *Cosmology of Kyoto*)
 
 - A imagem fica em cima e o texto sobre preto embaixo, sem moldura, fita ou papel sobre a cena. Isso substitui, na praia em 3D, a indicação do prompt de que "o texto é parte da cena, não legenda". Uma primeira versão, com fitas e filactérios, foi recusada por Eduardo.
+- O mesmo formato vale para o jogo inteiro, com a aprovação de Eduardo. Onde ainda não há imagem, o lugar dela é ocupado pelo que já foi lido, mais escuro, com os parágrafos inteiros. As cores de fundo por lugar e os algarismos romanos das escolhas saíram; as fitas dos títulos do caderno e dos ajustes também.
+- Em Ajustes, "Só texto, sem imagem e com a página inteira" mostra tudo de uma vez.
 - Cada parágrafo é mostrado em trechos curtos, um por vez. Nenhuma letra muda: `testes/historia.mjs` confere que os trechos, somados, são o texto original.
 - São rótulos de interface, e não falas: "Chegar perto", "Afastar-se" e, só para leitor de tela, o nome de quem fala.
 

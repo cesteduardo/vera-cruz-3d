@@ -8,9 +8,7 @@ export const rosa=(x,y,R)=>{let e='',c='',v='',z='';for(let i=0;i<16;i++)if(i%2)
  const s=R/60,l=`translate(${f(x)} ${f(y-R*1.02)}) scale(${s.toFixed(3)})`,k=`translate(${f(x+R*1.12)} ${f(y)}) scale(${s.toFixed(3)})`;
  return`<g class="rosa"><circle class="cl" cx="${f(x)}" cy="${f(y)}" r="${f(R*.80)}"/><path class="cv" d="${v}"/><path class="cz" d="${z}"/><path class="ce" d="${e}"/><path class="cc" d="${c}"/><circle class="cm" cx="${f(x)}" cy="${f(y)}" r="${f(R*.10)}"/><path class="cr" transform="${l}" d="M0-21C5-14 5-9 2-3L-2-3C-5-9-5-14 0-21ZM3-3C5-10 11-14 14-9C15-6 11-4 10-7C8-8 6-5 5-3ZM-3-3C-5-10-11-14-14-9C-15-6-11-4-10-7C-8-8-6-5-5-3ZM-7-3H7V0H-7Z"/><path class="cr" transform="${k}" d="M-2-8H2V-2H8V2H2V8H-2V2H-8V-2H-2Z"/></g>`};
 /* a mão das margens */
-export const MAO='<svg class="mao" viewBox="0 0 46 24" aria-hidden="true"><path d="M1.5 6.5 9.5 5 10.5 19.5 2 18.5ZM10 6.5C14 3.6 18 4 22 6.6L41 7.4C44.3 7.7 44.3 11.2 41 11.2L27 11.4C29 12 29 14.4 27 14.7C28.4 15.6 27.8 17.7 25.8 17.8C26.4 19 25.4 20.4 23.4 20.4L15 20.3C12.6 20.2 11.4 19.4 10.4 18.4M27 11.4H19M27 14.7H20M25.8 17.8H20M15 9.6C18 7.6 20 9 22.5 9.4M4.6 9.4V16M7 9V16.4"/></svg>';
 /* algarismos como os impressores os compunham: i, ij, iij, iiij */
-export const ROM=['','i','ij','iij','iiij','v','vj','vij','viij','ix','x','xj','xij'];
 /* ---------- glifos à pena ---------- */
 const g=(x,y,e,c,d)=>`<g class="${c}" transform="translate(${f(x)} ${f(y)}) scale(${e})">${d}</g>`;
 export const nau=(x,y,e=1)=>g(x,y,e,'gl',`<path class="pa" d="M-19 3C-17 11-11 14 0 14S15 11 20 0L13 3-12 5Z"/><path d="M-17 7C-6 11 8 11 17 5M-1 4V-23M10 2V-14M-13 4V-9M-19 3-24-3"/><path class="pa" d="M-10-19C-4-15 4-15 8-19L10-3C4 0-6 0-13-3ZM6-12C9-10 13-10 16-12L18-2C14 0 10 0 7-2ZM-17-8-8-6-9 2C-13 3-16 2-18 0Z"/><path class="ru" d="M-3-15H0V-10H5V-7H0V-2H-3V-7H-8V-10H-3ZM-1-23H8L5-21 8-19H-1Z"/>`);

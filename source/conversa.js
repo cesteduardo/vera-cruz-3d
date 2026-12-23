@@ -25,8 +25,9 @@ const periodos=h=>{const o=[];let a=0;for(const m of h.matchAll(/ /g)){const i=m
   if(!(/[.!?…”\])]/.test(f)||f===':'&&dash)||!/^(?:<\w+>)*(?:—|[“‘’[\p{Lu}])/u.test(d))continue;o.push(p);a=i+1}o.push(h.slice(a));return o};
 /* junta o que é da mesma boca: "— Que diz ele? — pergunta, baixo." é uma fala só */
 export const falas=h=>{const o=[];let ab=0;for(const u of periodos(h)){const n=o.length-1,q=o[n];if(/^— \p{Ll}/u.test(u)&&q&&q.f){q.h+=' '+u;ab=0}else if(/^— /.test(u)){o.push({h:u,f:1});ab=!/ — \p{Ll}/u.test(u)&&!soTupi(u)}else if(q&&q.f&&(ab||soTupi(u)))q.h+=' '+u;else o.push({h:u,f:0})}return o};
-export const roteiro=h=>{const F=falas(h),id=acha(h),c=id?CENA[id]:null,o=[];let k=0,i=1;while(k<F.length){const d=c&&c[Math.min(i,c.length-1)],b={h:F[k].h,f:F[k].f,quem:c?c[0]:'',plano:d?d[1]:'',alvo:d?d[2]:'',gesto:d&&i<c.length?d[3]||'':'',id};k++;
-  if(d&&i<c.length){for(let n=1;n<d[0]&&k<F.length;n++)b.h+=' '+F[k++].h}else if(!b.f)while(k<F.length&&!F[k].f&&visivel(b.h+F[k].h).length<112)b.h+=' '+F[k++].h;
+/* `lim`: sem imagem não há gesto a esperar, e a narração vem em trechos maiores; a fala continua sozinha */
+export const roteiro=(h,lim)=>{const F=falas(h),id=acha(h),c=id?CENA[id]:null,o=[];let k=0,i=1;while(k<F.length){const d=!lim&&c&&c[Math.min(i,c.length-1)],b={h:F[k].h,f:F[k].f,quem:c?c[0]:'',plano:d?d[1]:'',alvo:d?d[2]:'',gesto:d&&i<c.length?d[3]||'':'',id};k++;
+  if(d&&i<c.length){for(let n=1;n<d[0]&&k<F.length;n++)b.h+=' '+F[k++].h}else if(!b.f)while(k<F.length&&!F[k].f&&visivel(b.h+F[k].h).length<(lim||112))b.h+=' '+F[k++].h;
   i++;o.push(b)}return o};
 /* o que é dito em corpo maior; o que o narrador acrescenta, menor */
 export const veste=h=>h.replace(/ — (?=\p{Ll})[\s\S]*$/u,m=>`<span class="inc">${m}</span>`);
